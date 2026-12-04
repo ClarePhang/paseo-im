@@ -1,4 +1,4 @@
-import type { PaseoApi } from "@getpaseo/client";
+import type { PaseoApi } from "./paseo-types.ts";
 import { createHash } from "node:crypto";
 import type { Connection } from "../shared/config.ts";
 import { UserFacingError, userMessage } from "../shared/errors.ts";

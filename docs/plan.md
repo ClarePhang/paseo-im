@@ -1,13 +1,15 @@
 # paseo-im 全量实施规划
 
-状态：规划定稿（v1，2026-11-07）。前置：`docs/design.md`。
+状态：规划定稿（v1，2026-11-07）。
+
+> 历史规划。实现现状、版本策略与验收记录以 `docs/design.md`、`docs/status.md`、`docs/webui-acceptance.md` 为准；版本兼容已于 2026-12-05 改为运行时加载宿主 `@getpaseo/client`（见 gotchas §8）。
 
 ## 1. 里程碑与任务分解
 
 ### M0 核心框架（先行，契约冻结）
 | 任务 | 产物 | 验证 |
 | --- | --- | --- |
-| 清单/构建 | `paseo-plugin.json`（id=paseo-im, name, icon, media, requirements>=0.15.2, build npm ci）、package.json deps/devDeps、tsconfig 双份（server NodeNext / client RN 无 node types） | `npm run typecheck` 绿 |
+| 清单/构建 | `paseo-plugin.json`（id=paseo-im, name, icon, media, requirements>=0.16.0, build npm ci）、package.json deps/devDeps、tsconfig 双份（server NodeNext / client RN 无 node types） | `npm run typecheck` 绿 |
 | 基础设施 | `server/paths.ts`、`server/files.ts`（atomicWrite 0700/0600 + 断言 mode 的测试） | files.test.ts |
 | 配置模型 | `shared/model.ts`（NormalizedMessage/Capabilities/Outbound）、`shared/config.ts`（12 渠道判别联合 + Target/Policy）、`shared/contracts.ts`（11 RPC + ConnectionView/Choices） | config.test.ts（每渠道 schema 解析/拒绝） |
 | 持久化 | `server/registry.ts`（乐观锁、≤50 连接）、`server/secret-store.ts`、`server/state-store.ts`（jobs/conversations/cursor/pendingGroups） | registry/state 单测（并发写、revision 冲突） |

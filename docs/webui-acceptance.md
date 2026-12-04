@@ -36,14 +36,17 @@ cd "$(git rev-parse --show-toplevel)" && timeout 60 node --input-type=module -e 
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { readFileSync } from 'node:fs';
+import { execSync } from 'node:child_process';
 import os from 'node:os';
-const require_ = createRequire(process.cwd() + '/package.json');
+const bin = execSync('command -v paseo').toString().trim();
+const require_ = createRequire(bin);
 const { DaemonClient } = await import(pathToFileURL(require_.resolve('@getpaseo/client/internal/daemon-client')).href);
 const { createPaseoApi } = await import(pathToFileURL(require_.resolve('@getpaseo/client')).href);
-const home = process.env.PASEO_HOME ?? `${os.homedir()}/.paseo`;
+const home = process.env.PASEO_HOME ?? (os.homedir() + '/.paseo');
 const lock = JSON.parse(readFileSync(home + '/paseo.pid', 'utf8'));
 const url = 'ws://127.0.0.1:' + lock.listen.split(':').pop() + '/ws';
-const client = new DaemonClient({ url, clientId: 'paseo-im-verify', clientType: 'cli', appVersion: '0.15.2', connectTimeoutMs: 8000,
+const appVersion = execSync('paseo --version').toString().trim();
+const client = new DaemonClient({ url, clientId: 'paseo-im-verify', clientType: 'cli', appVersion, connectTimeoutMs: 8000,
   localCredential: () => readFileSync(home + '/local-credential', 'utf8').trim(),
   logger: { debug(){}, info(){}, warn(){}, error(){} } });
 await client.connect();
@@ -55,6 +58,8 @@ console.log('im.choices agents:', choices.agents.length, 'providers:', choices.p
 await api.dispose(); await client.close();
 "
 ```
+
+说明：`appVersion` 取 `paseo --version` 的真实值，client 也从 `paseo` 安装解析——不要用仓库里 devDependency 的固定副本，否则又会回到「宿主升级即握手不匹配」。插件自身的 `server/daemon.ts` 用的是同一套解析方式。
 
 ---
 
@@ -140,16 +145,26 @@ net.setDefaultAutoSelectFamily(false);
 
 微信/WhatsApp/企微创建连接后自动拉起扫码配对（二维码直出）；接入表单「扫码配对」行提示改为准确描述。微信 iLink 配对会话已实测：`start()`→`poll()` 返回 `pending` + 二维码 dataURL（30s 长轮询为协议设计）。
 
-## F. 全新安装（issue #1 回归项）
+## F. 全新安装（issue #1 回归项 + 版本兼容）
 
-前置：干净副本（无 `node_modules`），Paseo 0.15.4 或更新。
+前置：干净副本（无 `node_modules`），Paseo **0.16.0 或更新**（manifest `requirements.paseo: ">=0.16.0"`）。
 
-14. 干净副本执行 `npm ci --omit=dev --ignore-scripts` 后，`node -e "require.resolve('@getpaseo/client/package.json')"` 可解析（生产树含宿主 SDK）。
-15. `paseo plugin add <干净副本路径>`（或 registry `clarephang/im`）构建通过，无 `Could not resolve type dependency "@getpaseo/client"`。
-16. 插件状态 `running`，侧栏出现 **IM** 入口；`paseo plugin logs paseo-im` 无未捕获异常。
+14. 干净副本执行 `npm ci --omit=dev --ignore-scripts` 后，生产树**不含** `@getpaseo/client`：
+    `node -e "try{require.resolve('@getpaseo/client/package.json');process.exit(1)}catch{console.log('ok: no client')}"`。
+15. 目录源安装前，先在副本内执行 `npm ci --omit=dev --ignore-scripts`（目录源原地构建，不会自动跑 manifest 的 `build`；Git/registry 安装会自动执行）。
+16. `paseo plugin add <干净副本路径>`（或 registry `clarephang/im`）构建通过，日志无 `Could not resolve type dependency`。
+17. `paseo plugin ls` 为 `running / enabled`，`plugin logs` 见 `[paseo] Plugin ready`；`im.list` 返回 12 渠道，`im.choices` 正常返回（该调用会走插件自建的宿主 client 连接）。
+18. `paseo-plugin.json` 的 `icon` 指向 512×512 PNG；`npm run check:package` 通过（含 icon 尺寸守卫）。
 
-本机记录（2026-11-21，Paseo 0.16.2）：
+本机记录（2026-11-21，Paseo 0.16.2）——**依赖形状部分已被 2026-12-05 方案取代**：
 
-- 构建级（隔离副本，无 daemon）：修复前 `npm ci --omit=dev` 后 `node_modules/@getpaseo` 不存在，构建器逐字报 `Could not resolve type dependency "@getpaseo/client" imported by .../server/manager.ts`；修复后生产树装出 `client`/`protocol`/`relay`，构建通过（server 11,426,892 B / client 47,476 B），按 daemon 语义 `(function(require){…})` 函数作用域加载成功；`tsc` 双侧 + 457 测试全绿。
-- 实机安装（独立 `PASEO_HOME` + `PASEO_LISTEN=127.0.0.1:6798` + `pluginsEnabled=true`，不触生产 daemon）：`paseo plugin add <repo>` 成功，`plugin ls` 为 `running / enabled`，`plugin logs` 见 `[paseo] Plugin ready` 且无未捕获异常（bots-contract 契约文件缺失按空注册表正常降级）；RPC 环回 `im.list` 返回 12 渠道、`im.choices` 正常返回。
-- 未覆盖：真实 IM 渠道收发（无渠道凭据）；0.15.4 报告者环境与 registry 源待复验。
+- 构建级（隔离副本，无 daemon）：修复前 `npm ci --omit=dev` 后 `node_modules/@getpaseo` 不存在，构建器逐字报 `Could not resolve type dependency "@getpaseo/client" imported by .../server/manager.ts`；当时的修复把 client 移入生产依赖，构建通过。
+- 实机安装（独立 `PASEO_HOME` + 独立端口 + `pluginsEnabled=true`）：`paseo plugin add <repo>` 成功，`running / enabled`，`[paseo] Plugin ready`；`im.list` 12 渠道、`im.choices` 正常。
+- 未覆盖：真实 IM 渠道收发（无渠道凭据）。
+
+本机记录（2026-12-05，Paseo 0.19.1）——当前方案：
+
+- 版本兼容：`server/daemon.ts` 运行时解析宿主 `@getpaseo/client`，`appVersion` 取真实版本；`requirements.paseo` 放宽为 `>=0.16.0`；`@getpaseo/client` 回到 `devDependencies`。
+- 隔离 daemon：干净副本 `npm ci --omit=dev`（无 `@getpaseo/*`）→ `paseo plugin add <dir>` → `running / Plugin ready` → `im.list` 12 渠道 → `im.choices` 返回 agents/workspaces/providers（证明宿主 client 握手成功）。
+- 主 daemon：同一目录源 `remove + add` 后 `running / enabled`，`plugin ls` 输出 `icon: assets/icon.png`，RPC 同上。
+- 未覆盖：真实 IM 渠道收发（无渠道凭据）；registry 源待重审后复验。

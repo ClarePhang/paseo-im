@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
-import type { PaseoApi } from "@getpaseo/client";
+import type { PaseoApi } from "./paseo-types.ts";
 import type { Connection, Target } from "../shared/config.ts";
 import { connectionSchema, emptyPolicy } from "../shared/config.ts";
 import { UserFacingError } from "../shared/errors.ts";

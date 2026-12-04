@@ -1,4 +1,4 @@
-import type { PaseoApi } from "@getpaseo/client";
+import type { PaseoApi } from "./paseo-types.ts";
 import type { Connection, Target } from "../shared/config.ts";
 import { UserFacingError } from "../shared/errors.ts";
 import type { PaseoImTargetEntry } from "./bots-contract.ts";

@@ -1,4 +1,4 @@
-import type { PaseoAgentHandle, PaseoAgentRunResult } from "@getpaseo/client";
+import type { PaseoAgentHandle, PaseoAgentRunResult } from "./paseo-types.ts";
 import { z } from "zod";
 import { UserFacingError } from "../shared/errors.ts";
 import { sleep } from "./files.ts";

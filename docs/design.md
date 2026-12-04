@@ -28,7 +28,7 @@ index.server.ts (contribute)
      │   ├─ ProgressSink         进度抽象（edit/stream/typing/none 四实现）
      │   ├─ QuestionRelay        permission/question → IM 回复匹配 → respondToPermission
      │   └─ ChannelAdapter       渠道传输 + 规范化 + 原生发送（12 个实现）
-     ├─ DaemonLink               自建 PaseoApi 连接（paseo-telegram daemon.ts 移植）
+     ├─ DaemonLink               运行时加载宿主 @getpaseo/client 的长连接（见 §5 依赖策略）
      └─ pairing/<attempt>.json   QR / owner 配对会话
 ```
 
@@ -159,7 +159,7 @@ media-inbox/                # 入站媒体临时区（TTL 清理）
 | imessage | chat.db 轮询 + osascript | 自实现 | 无（macOS 权限） | none | 纯文本 | — | 不支持 | 仅 darwin；Linux 显示 unsupported |
 | matrix | CS API 长轮询 sync | 自实现（fetch） | accessToken 或 userId+password | m.replace edit + typing | HTML 白名单 | 16000 | uploadMedia | E2EE 首版不支持 |
 
-依赖策略：运行期依赖（渠道 SDK、`@getpaseo/client`）放 `dependencies`，构建期/宿主注入依赖（`@getpaseo/plugin`、`react`/`react-native`、`@types/*`、`typescript`、`zod`）放 `devDependencies`。安装走 manifest `build: npm ci --omit=dev --ignore-scripts`，因此 `server/`、`shared/` 里**任何** `@getpaseo/*` 导入（含 `import type`——宿主构建器会做类型依赖解析）都必须在生产树里可解析；宿主只外置 `@getpaseo/plugin/*` 与 `zod`，`@getpaseo/client` 会被内联进 server bundle。锁文件只保留 `npm-shrinkwrap.json`（发布形态），`scripts/check-package.mjs` 守卫此约束。传输统一用原生 `fetch`/`WebSocket`（Node 24）/`ws` 包（daemon 与 Slack/Discord/WS 渠道共用）。重 SDK 走 `server/channels/runtime-loader.ts` 运行时装载（gotchas §1）。
+依赖策略：运行期依赖只放渠道 SDK；构建期/宿主注入依赖（`@getpaseo/plugin`、`react`/`react-native`、`@types/*`、`typescript`、`zod`）放 `devDependencies`。**`@getpaseo/client` 是 `devDependencies`，不进生产树**：`server/daemon.ts` 在运行时用 `createRequire(paseo 安装锚点).resolve("@getpaseo/client/node" | "@getpaseo/client")` 解析并动态 import 运行中 daemon 自带的副本，`appVersion` 取该副本 `package.json` 的真实版本；类型从插件 SDK 的 `PluginHandlerContext["paseo"]` 推导（`server/paseo-types.ts`）。这样 `requirements.paseo` 只声明下界，宿主升级不会因固定 client 副本被拒装。安装走 manifest `build: npm ci --omit=dev --ignore-scripts`；`server/`、`shared/` 里除宿主注入的 `@getpaseo/plugin/*` 外不得有 `@getpaseo/*` 静态导入（含 `import type`——宿主构建器会做类型依赖解析）。锁文件只保留 `npm-shrinkwrap.json`（发布形态），`scripts/check-package.mjs` 与 `tests/runtime-deps.test.ts` 共同守卫此约束。传输统一用原生 `fetch`/`WebSocket`（Node 24）/`ws` 包（daemon 与 Slack/Discord/WS 渠道共用）。重 SDK 走 `server/channels/runtime-loader.ts` 运行时装载（gotchas §1）。
 
 ## 6. Client 设计
 
@@ -172,6 +172,8 @@ media-inbox/                # 入站媒体临时区（TTL 清理）
 - 全局设置段：图片输入限制、忙时 queue/steer、附件 TTL。
 - 数据获取：`client.rpc()` + 5s 轮询（paseo-telegram 同款，无订阅推送可用）。RN 原语、`theme.colors`、`layout.compact`，无 DOM。
 
+品牌资源：插件列表/设置页用 manifest 的 `icon` → `assets/icon.png`（512×512 RGBA；可编辑源 `assets/icon.svg`）。`npm run check:package` 校验其存在与尺寸。侧栏行字形仍用 Lucide `MessagesSquare`，与同级插件一致；如需侧栏显示彩色 logo，可把内联 SVG 传给 `SidebarRow` 的 `icon`。
+
 ## 7. 与参考实现的差异决策
 
 | 决策 | 理由 |
@@ -179,7 +181,7 @@ media-inbox/                # 入站媒体临时区（TTL 清理）
 | 不复用 dsh-im cordis 宿主层（plugin-src/host/*） | 绑定 DeepSeek Harness ctx（credentials/typertGateway/harness*）；paseo 对应物是 plugin RPC + SecretStore + DaemonLink |
 | 采纳 dsh-im `src/channels/*` 协议事实（端点、字段、限制），代码按 TypeScript 重写；weixin iLink API 客户端逐段移植并在文件头注明出处 | 协议正确性优先；MIT 允许；cordis 无关 |
 | 机密存本插件 `secrets/` 文件而非宿主服务 | Paseo 无 plugin credential 服务；paseo-telegram 已验证 0600 文件方案 |
-| `addHook` 新名（0.14+） | 我们 requirements `>=0.15.2`，旧名 deprecated |
+| `addHook` 新名（0.14+） | 我们 `requirements.paseo >=0.16.0`，旧名 deprecated |
 | operators 用 string | 12 渠道 sender id 形态不一（openid/openid/userid/jid/mxid…） |
 | Target 去掉 bots profile | 首版不集成外部插件；保留 agent/workspace 两类 |
 | progress 四实现统一抽象 | dsh-im 每渠道手写；抽象后 12 渠道共享同一 deliver 流程 |

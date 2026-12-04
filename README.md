@@ -23,11 +23,21 @@
 
 ## 安装
 
+需要 Paseo **0.16.0 或更新**（清单 `requirements.paseo`；运行时加载宿主自带的 `@getpaseo/client`，不打包固定副本，宿主升级不会被窄版本范围拒装）。
+
+从 npm / GitHub / registry 安装（发布为 TS 源码，安装时自动执行 `npm ci --omit=dev --ignore-scripts` 并构建）：
+
+```sh
+paseo plugin add clarephang/im
+```
+
+从本地目录安装：先在该目录执行 `npm ci --omit=dev --ignore-scripts`（目录源原地构建，不会自动执行清单里的 build），再：
+
 ```sh
 paseo plugin add /absolute/path/to/paseo-im
 ```
 
-或从 npm / GitHub 安装（发布为 TS 源码，安装时 `npm ci --omit=dev --ignore-scripts`）。安装后侧栏出现 **IM** 入口。
+安装后侧栏出现 **IM** 入口，插件列表显示 logo（`assets/icon.png`）。
 
 ## 接入渠道
 

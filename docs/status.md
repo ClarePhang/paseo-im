@@ -27,7 +27,8 @@
 | 改去向不生效 | 换新 agent 后消息仍进旧会话 | 会话绑定压过 target + save 双实例竞态回滚 | gotchas §5.8 |
 | 钉钉卡片无令牌（P0） | 整渠道进度流必坏 | 审查发现 | channel-test-matrix |
 | P1×10 / P2×30 | 各渠道审查项 | 四组并行深审 | 审查修复提交线（36 文件 +1993/-295） | 同上 |
-| 全新安装构建失败（issue #1） | `paseo plugin add` 报 `Could not resolve type dependency "@getpaseo/client"`，侧栏无 IM 入口 | `@getpaseo/client` 只在 devDependencies，`npm ci --omit=dev` 后生产树无包，宿主构建器连 `import type` 也要解析 | gotchas §8 |
+| 全新安装构建失败（issue #1） | `paseo plugin add` 报 `Could not resolve type dependency "@getpaseo/client"`，侧栏无 IM 入口 | `@getpaseo/client` 只在 devDependencies，`npm ci --omit=dev` 后生产树无包，宿主构建器连 `import type` 也要解析 | gotchas §8（依赖位置已被 2026-12-05 运行时宿主 client 方案取代，见 §8「版本耦合」） |
+| Paseo 升级即拒装（0.17+） | 宿主升级后 `paseo plugin add` 被兼容范围拒绝 | runtime 打包固定 `@getpaseo/client` + 硬编码 appVersion，只能靠窄上界保平安 | gotchas §8「版本耦合」/ `tests/runtime-deps.test.ts` |
 
 ## 3. 自测 / 验收命令集（全部无人工可跑）
 
@@ -37,8 +38,13 @@ cd "$(git rev-parse --show-toplevel)" && npm run typecheck && npm test
 ```
 
 ```sh run
-# 发布形状自检：清单字段 + 生产依赖可解析性（含 @getpaseo/* 导入守卫，issue #1）
+# 发布形状自检：清单字段 + icon 尺寸 + 生产依赖可解析性（含 @getpaseo/* 导入守卫，issue #1）
 cd "$(git rev-parse --show-toplevel)" && npm run check:package
+```
+
+```sh run
+# 版本兼容守卫：client 不进生产树、源码不静态打包、appVersion 不硬编码
+cd "$(git rev-parse --show-toplevel)" && node --test tests/runtime-deps.test.ts
 ```
 
 ```sh run
@@ -52,12 +58,14 @@ cd "$(git rev-parse --show-toplevel)" && timeout 60 node --input-type=module -e 
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { readFileSync } from 'node:fs';
+import { execSync } from 'node:child_process';
 import os from 'node:os';
-const require_ = createRequire(process.cwd() + '/package.json');
+const bin = execSync('command -v paseo').toString().trim();
+const require_ = createRequire(bin);
 const { DaemonClient } = await import(pathToFileURL(require_.resolve('@getpaseo/client/internal/daemon-client')).href);
-const home = process.env.PASEO_HOME ?? `${os.homedir()}/.paseo`;
+const home = process.env.PASEO_HOME ?? (os.homedir() + '/.paseo');
 const lock = JSON.parse(readFileSync(home + '/paseo.pid', 'utf8'));
-const client = new DaemonClient({ url: 'ws://127.0.0.1:' + lock.listen.split(':').pop() + '/ws', clientId: 'paseo-im-selftest', clientType: 'cli', appVersion: '0.15.2', connectTimeoutMs: 8000,
+const client = new DaemonClient({ url: 'ws://127.0.0.1:' + lock.listen.split(':').pop() + '/ws', clientId: 'paseo-im-selftest', clientType: 'cli', appVersion: execSync('paseo --version').toString().trim(), connectTimeoutMs: 8000,
   localCredential: () => readFileSync(home + '/local-credential', 'utf8').trim(),
   logger: { debug(){}, info(){}, warn(){}, error(){} } });
 await client.connect();
@@ -85,6 +93,6 @@ await client.close();
 2. 微信三连若再现：按 gotchas §5.9 四层取证，`sendmessage ok` 行数为唯一判据，超 1 行先查本链路，1 行则反馈 iLink 平台。
 3. ~~`state-store` 测试 tmp 清理竞态（ENOTEMPTY，间歇 1/N）~~ **已根修**（写链 `drain()` 静止模式：`withStore` 先排空 fire-and-forget 持久化再 `rm`；`manager.deactivate` 同步获得排空语义，顺带消除重载截断最后一次 `updateJob` 持久化的窗口。state-store 单文件 30 连跑 + 全量 6 连跑验证）。余下 whatsapp 配对/并行全量的时序 flake 为另一类（负载相关，诊断法见 gotchas §7 附带坑），独立跟踪。2026-11-21 复跑 5 轮补充观测：失败分别为 whatsapp 配对 10ms 断言、`bots-contract` loader 2s 轮询等待、slack harness tmp 清理 ENOTEMPTY；单跑均必过，`/tmp` 已累积数百个 `paseo-*` 测试目录（多轮复跑残留）。判定：与本轮依赖声明改动无关（改动未触及 `tests/`、`server/`，且无测试读取 package.json/manifest）。
 4. Telegram 偶发 `fetch failed`（IPv6 修复后残余瞬时抖动）：自动重试已覆盖，若频率上升按 §5.5 排查序列复核宿主 v6 路由。
-5. 全新安装修复（issue #1）：**已闭环**（2026-11-25）——registry pin 切到 `v0.1.4`（`bfc4fd2`），干净 `PASEO_HOME` + Paseo 0.16.2 实机 `paseo plugin add clarephang/im` 成功（`running` / `Plugin ready` / `im.list` 12 渠道），issue 已回帖关闭。注意兼容范围 `>=0.16.0 <0.17.0`：0.15.4 报告者需先升级宿主。
-6. Paseo 0.17 支持：本地 0.17.4 安装被兼容范围拒绝（`<0.17.0`）。需在 0.17 上验证插件 API 后放宽 `paseo-plugin.json` 的 requirements 并重新提交 registry 审核。
+5. 全新安装修复（issue #1）：**已闭环**（2026-11-25）——registry pin 切到 `v0.1.4`（`bfc4fd2`），干净 `PASEO_HOME` + Paseo 0.16.2 实机 `paseo plugin add clarephang/im` 成功（`running` / `Plugin ready` / `im.list` 12 渠道），issue 已回帖关闭。兼容下界 `>=0.16.0`：0.15.4 报告者需先升级宿主。
+6. Paseo 0.17+ 支持：**已解并本机验收**（2026-12-05）——原先 `>=0.16.0 <0.17.0` 把宿主升级直接拒装。现改为运行时从运行中的 Paseo 解析其自带 `@getpaseo/client`，`appVersion` 取真实版本，类型从插件 SDK 推导，`@getpaseo/client` 退回 devDependencies；`requirements.paseo` 只留 `>=0.16.0`。验收：本机 Paseo 0.19.1 + 隔离 `PASEO_HOME`/独立端口，`npm ci --omit=dev` 后生产树无 `@getpaseo/*`，`paseo plugin add <dir>` 结果为 `status: running`、日志 `[paseo] Plugin ready`、`im.list` 返回 12 渠道、`im.choices` 触发运行中宿主 client 握手并返回 agents/workspaces/providers；主 daemon（0.19.1，目录安装）同样 `running` 且 `im.choices` 正常；`npm run typecheck && npm test`（464 用例）全绿。registry 重新提交审核待办。
 7. OVERVIEW 补充无去向时的 fallback：消息走 bots+ 在 `plugin-data/bots-contract/paseo-im-targets.json` 列出的 agent（registry 审核建议，下次发版带上）。

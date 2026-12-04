@@ -151,6 +151,8 @@ net.setDefaultAutoSelectFamily(false);
 
 ## 8. 全新安装构建失败：宿主 SDK 被当成 devDependency（issue #1）
 
+> 状态：本节记录的「把 `@getpaseo/client` 移入 dependencies」已被 2026-12-05 的运行时宿主 client 方案取代（见本节末「版本耦合」）。现在 client 是 devDependency，生产树**不应**包含它；下面的旧验证命令保留作历史对照。
+
 **现象**：`paseo plugin add clarephang/im`（或 `github:ClarePhang/paseo-im`）在 server 构建阶段失败，IM 侧栏永不出现：
 
 ```
@@ -165,19 +167,56 @@ ERROR: [plugin: paseo-plugin-server-runtime-boundary] Could not resolve type dep
 1. `external` 只含宿主注入的 `PLUGIN_SDK_SPECIFIERS`（`@getpaseo/plugin/*`）与 `zod`——`@getpaseo/client` **不在**其中，会被 esbuild 内联，必须先装下来才能解析；
 2. boundary 插件对 `import type` 也做**类型依赖解析**（`Could not resolve type dependency`），所以把导入改成 `import type` 并不能绕过。`server/daemon.ts` 还真实调用 `createPaseoApi` / `DaemonClient`，本来就无法擦除。
 
-**修复**：`@getpaseo/client` 移入 `dependencies`（`@getpaseo/plugin` 仍留 devDependencies，它是宿主注入的构建期 SDK）；重新生成 `npm-shrinkwrap.json` 使其为 `dev: false`（连同 `@getpaseo/relay`、`@getpaseo/protocol`）。`scripts/check-package.mjs` 增加守卫：扫描 `index.server.ts`/`server/`/`shared/` 的 `@getpaseo/*` 导入（含 `type`），除宿主注入的 `@getpaseo/plugin` 与擦除的 `@getpaseo/protocol` 类型外，必须在 `dependencies` 中。
+**修复**（历史，已被 2026-12-05 方案取代）：`@getpaseo/client` 移入 `dependencies`（`@getpaseo/plugin` 仍留 devDependencies，它是宿主注入的构建期 SDK）；重新生成 `npm-shrinkwrap.json` 使其为 `dev: false`（连同 `@getpaseo/relay`、`@getpaseo/protocol`）。`scripts/check-package.mjs` 增加守卫：扫描 `index.server.ts`/`server/`/`shared/` 的 `@getpaseo/*` 导入（含 `type`），除宿主注入的 `@getpaseo/plugin` 与擦除的 `@getpaseo/protocol` 类型外，必须在 `dependencies` 中。后续改为运行时加载宿主副本后，client 回到 `devDependencies`，守卫目标变成「源码不得静态导入 `@getpaseo/client`」。
 
 **锁文件坑**：`npm install --package-lock-only` 只更新 `npm-shrinkwrap.json`，`package-lock.json` 仍保持旧的 `dev: true`；npm 只认 shrinkwrap，两份共存必然漂移——已删除 `package-lock.json`，发布形态只保留 shrinkwrap。
 
 **验证**（本机 Paseo 0.16.2 内置构建器，隔离副本，无需 daemon）：
 
 ```sh run
-# 1) 干净副本按 manifest 安装 → 生产树应能解析宿主 SDK
+# 1) 干净副本按 manifest 安装 → 生产树不应含 @getpaseo/client
 cd "$(git rev-parse --show-toplevel)" && npm run check:package
-# 2) 与 daemon 等价的全新安装
-T=$(mktemp -d) && git archive HEAD | tar -x -C "$T" && (cd "$T" && npm ci --omit=dev --ignore-scripts && node -e "require.resolve('@getpaseo/client/package.json')")
+# 2) 与 daemon 等价的全新安装（当前期望：无 client 也能构建）
+T=$(mktemp -d) && git archive HEAD | tar -x -C "$T" && (cd "$T" && npm ci --omit=dev --ignore-scripts && node -e "try{require.resolve('@getpaseo/client/package.json');throw new Error('client leaked')}catch(e){if(/leaked/.test(e.message))throw e;console.log('ok: no @getpaseo/client')}")
 ```
 
-实测结果：修复前干净副本 `node_modules/@getpaseo` 整个不存在，宿主构建器逐字复现上述报错；修复后 `npm ci --omit=dev` 装出 `client`/`protocol`/`relay`，构建通过（server bundle 11.4 MB、client 47 KB），把 bundle 按 daemon 语义包成 `(function(require){…})` 在函数作用域执行可正常 load（未触发 §1 的 `__dirname` 类崩溃），`tsc` 双侧 + 457 测试全绿。实机安装用独立 `PASEO_HOME`+独立端口（`pluginsEnabled=true`）复跑 `paseo plugin add <repo>`：安装成功、状态 `running/enabled`、日志 `[paseo] Plugin ready` 无未捕获异常、RPC `im.list` 返回 12 渠道/`im.choices` 正常。真实 IM 收发与 0.15.4 环境仍待实机补验。
+实测结果（历史，依赖形状已过时）：修复前干净副本 `node_modules/@getpaseo` 整个不存在，宿主构建器逐字复现上述报错；当时的修复后 `npm ci --omit=dev` 装出 `client`/`protocol`/`relay`，构建通过（server bundle 11.4 MB、client 47 KB），把 bundle 按 daemon 语义包成 `(function(require){…})` 在函数作用域执行可正常 load（未触发 §1 的 `__dirname` 类崩溃），`tsc` 双侧 + 457 测试全绿。实机安装用独立 `PASEO_HOME`+独立端口（`pluginsEnabled=true`）复跑 `paseo plugin add <repo>`：安装成功、状态 `running/enabled`、日志 `[paseo] Plugin ready` 无未捕获异常、RPC `im.list` 返回 12 渠道/`im.choices` 正常。真实 IM 收发与 0.15.4 环境仍待实机补验。当前方案的生产树不含 `@getpaseo/client`，见下方「版本耦合」。
 
-**版本耦合**：`server/daemon.ts` 的 `appVersion` 已与 `@getpaseo/client@0.16.0` 同步（该字符串参与 daemon 的能力门控），升级依赖时需一起改；0.16.2 宿主实测可构建并运行，但握手协议兼容性以实机为准。
+**版本耦合（已解，2026-12-05）**：旧实现把 `@getpaseo/client@0.16.0` 打进 runtime，并在 `server/daemon.ts` 硬编码 `appVersion: "0.16.0"`（该字符串参与 daemon 能力门控），因此只能靠 `requirements.paseo: ">=0.16.0 <0.17.0"` 保平安，宿主一升就被拒装。现改为运行时从运行中的 Paseo 安装解析它自己的 `@getpaseo/client`：`createRequire(anchor).resolve("@getpaseo/client/node" | "@getpaseo/client")` + `pathToFileURL` 动态 import；`appVersion` 取该副本 `package.json` 的真实版本；类型改从插件 SDK 的 `PluginHandlerContext["paseo"]` 推导（`server/paseo-types.ts`），`@getpaseo/client` 退回 devDependencies。`requirements.paseo` 只保留下界 `>=0.16.0`，宿主升级不再触发拒装。守卫：`tests/runtime-deps.test.ts` 禁止静态打包 client 与硬编码 appVersion；`npm run check:package` 继续验证发布形状。验证：本机 Paseo 0.19.1 上 `createHostClient` / `createPaseoApi` 均可解析，`npm run typecheck && npm test` 全绿。
+
+## 9. 本机安装验收：目录源与隔离 daemon
+
+### 9.1 目录源安装不会执行 manifest 的 build
+
+**现象**：`paseo plugin add /path/to/paseo-im` 直接失败：
+
+```
+[plugin: paseo-plugin-server-runtime-boundary] Could not resolve type dependency
+"@larksuiteoapi/node-sdk" imported by .../server/channels/feishu/index.ts
+```
+
+即使 `paseo-plugin.json` 的 `build` 已写 `npm ci --omit=dev --ignore-scripts`。
+
+**根因**：目录源是**原地构建**——宿主只跑自己的构建器，不执行 manifest 的 `build` 命令（该命令用于 git/registry 源安装）。目录里没有 `node_modules`，渠道 SDK 无法解析。
+
+**修复**：目录源先在目录内执行 `npm ci --omit=dev --ignore-scripts`，再 `paseo plugin add <dir>`。Git/registry 源无需手动（manifest `build` 会自动跑）。
+
+**验证**（2026-12-05，Paseo 0.19.1）：隔离 `PASEO_HOME` 与主 daemon 均按此顺序安装成功，`running / Plugin ready`。
+
+### 9.2 `paseo daemon run` 是前台进程，不适合后台验收
+
+**现象**：用 `paseo daemon run --home <tmp>` 起隔离 daemon，命令结束/父任务被回收后，`daemon.log` 出现 `DaemonRunner ... supervisor_exit`，`paseo.pid` 消失，随后 `paseo plugin add` 报 `DAEMON_NOT_RUNNING`。
+
+**根因**：`daemon run` 是前台 supervisor，生命周期绑定启动它的进程；后台验收需要独立 supervisor。
+
+**修复**：先写配置再启动：
+
+```sh
+PASEO_HOME=$T paseo daemon config set daemon.listen 127.0.0.1:$PORT
+PASEO_HOME=$T paseo daemon config set pluginsEnabled true
+PASEO_HOME=$T paseo daemon start --home $T --timeout 60
+# …验…
+PASEO_HOME=$T paseo daemon stop --home $T
+```
+
+**验证**（2026-12-05）：`daemon start` 后进程独立存活，插件安装/RPC/停止全流程通过；生产 daemon 未受影响。

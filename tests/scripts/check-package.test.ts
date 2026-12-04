@@ -23,7 +23,9 @@ async function fixture(options: GuardOptions): Promise<string> {
   await mkdir(join(dir, "client"), { recursive: true });
   await mkdir(join(dir, "server"), { recursive: true });
   await mkdir(join(dir, "shared"), { recursive: true });
+  await mkdir(join(dir, "assets"), { recursive: true });
   await cp(join(repoRoot, "scripts/check-package.mjs"), join(dir, "scripts/check-package.mjs"));
+  await cp(join(repoRoot, "assets/icon.png"), join(dir, "assets/icon.png"));
   await writeFile(
     join(dir, "package.json"),
     JSON.stringify(
@@ -41,6 +43,7 @@ async function fixture(options: GuardOptions): Promise<string> {
     join(dir, "paseo-plugin.json"),
     JSON.stringify({
       id: "paseo-im",
+      icon: "assets/icon.png",
       requirements: { paseo: ">=0.15.2" },
       build: [["npm", "ci", "--omit=dev", "--ignore-scripts"]],
     }),

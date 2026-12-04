@@ -20,6 +20,22 @@ if (!Array.isArray(manifest.build) || !manifest.build.some((cmd) => cmd[0] === "
   fail("manifest build 必须包含 npm ci --omit=dev --ignore-scripts");
 } else ok("manifest build");
 
+const iconPath = manifest.icon ? join(root, manifest.icon) : null;
+if (iconPath) {
+  if (!existsSync(iconPath)) fail(`缺少 manifest.icon 指向的文件 ${manifest.icon}`);
+  else {
+    const bytes = readFileSync(iconPath);
+    const isPng = bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    if (!isPng) fail(`manifest.icon 必须是 PNG（${manifest.icon}）`);
+    else {
+      const width = bytes.readUInt32BE(16);
+      const height = bytes.readUInt32BE(20);
+      if (width !== 512 || height !== 512) fail(`manifest.icon 应为 512x512（当前 ${width}x${height}）`);
+      else ok(`manifest.icon ${manifest.icon} 512x512`);
+    }
+  }
+} else fail("manifest 应声明 icon");
+
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 for (const entry of ["index.client.tsx", "index.server.ts", "OVERVIEW.md"]) {
   if (!existsSync(join(root, entry))) fail(`缺少 ${entry}`);

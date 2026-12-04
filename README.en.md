@@ -23,11 +23,21 @@ Channel status / defect fix index / no-human acceptance commands: [docs/status.m
 
 ## Install
 
+Requires Paseo **0.16.0 or newer** (manifest `requirements.paseo`; the plugin loads the host's own `@getpaseo/client` at runtime instead of bundling a fixed copy, so a host upgrade is not rejected by a narrow version range).
+
+Install from npm / GitHub / the registry (published as TypeScript source; `npm ci --omit=dev --ignore-scripts` runs and builds at install):
+
+```sh
+paseo plugin add clarephang/im
+```
+
+For a local directory: run `npm ci --omit=dev --ignore-scripts` inside it first (a directory source is built in place and does not run the manifest `build`), then:
+
 ```sh
 paseo plugin add /absolute/path/to/paseo-im
 ```
 
-Or install from npm / GitHub (published as TypeScript source; `npm ci --omit=dev --ignore-scripts` runs at install). An **IM** entry appears in the sidebar after install.
+An **IM** entry appears in the sidebar after install, and the plugin list shows the logo (`assets/icon.png`).
 
 ## Channels
 
