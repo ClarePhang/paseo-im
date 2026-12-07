@@ -168,3 +168,10 @@ net.setDefaultAutoSelectFamily(false);
 - 隔离 daemon：干净副本 `npm ci --omit=dev`（无 `@getpaseo/*`）→ `paseo plugin add <dir>` → `running / Plugin ready` → `im.list` 12 渠道 → `im.choices` 返回 agents/workspaces/providers（证明宿主 client 握手成功）。
 - 主 daemon：同一目录源 `remove + add` 后 `running / enabled`，`plugin ls` 输出 `icon: assets/icon.png`，RPC 同上。
 - 未覆盖：真实 IM 渠道收发（无渠道凭据）；registry 源待重审后复验。
+
+本机记录（2026-12-07，Paseo 0.19.3）——运行时依赖装载修复：
+
+- 现象：飞书连接启动报 `Cannot find module '@larksuiteoapi/node-sdk'`，Require stack 指向 `app.asar/.../plugins/package.json`；依赖实际已装在插件 checkout 的 `node_modules`。
+- 根因：0.19 用共享 `plugin-process.js` 加载插件，`process.argv[1]` 不再位于插件目录。
+- 修复后：`paseo plugin reload paseo-im` → 日志出现 SDK `event-dispatch is ready`；`im.list` 返回 `running: true / ready: true / lastError: null`；`im.test` 返回 `{ok:true}`（凭据有效）。
+- 未覆盖：真实消息收发（本次只验证连接与凭据）。
