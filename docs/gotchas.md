@@ -14,12 +14,13 @@
 **修复**：重 SDK 走运行时装载（`server/channels/runtime-loader.ts`），specifier 收进运行时字符串（esbuild 保持不透明）：
 
 ```ts
-const require_ = createRequire(join(dirname(process.argv[1]), "package.json")); // 子进程入口必在插件目录内
 export async function loadPackage<T>(name: string): Promise<T> {
-  const entry = require_.resolve(name);
+  const entry = createRequire(join(pluginDirectory(), "package.json")).resolve(name);
   return import(pathToFileURL(entry).href) as T;  // CJS/ESM 通吃
 }
 ```
+
+**Paseo 0.19+ 追加约束**：daemon 改为用共享的 `plugin-process.js` 子进程加载所有插件，`process.argv[1]` 指向 `app.asar/.../plugins/plugin-process.js` 而非插件目录；仍用 argv 锚点会报 `Cannot find module '@larksuiteoapi/node-sdk'`（Require stack 指向 `app.asar/.../plugins/package.json`）。`pluginDirectory()` 按优先级取 `PASEO_PLUGIN_DIR` → `$PASEO_HOME/config.json` 的 `plugins.<id>.path`（daemon 记录的编译目录，跟随更新）→ `$PASEO_HOME/plugins/<id>/*/checkout` 扫描 → 旧版 `process.argv[1]` 回退。验证：`paseo plugin reload paseo-im` 后日志出现 SDK 的 `event-dispatch is ready`，`im.list` 返回 `running: true / ready: true / lastError: null`。
 
 类型侧用 `import type` + `typeof import("pkg")` 别名（擦除，不影响打包）。ws/marked/entities 等干净包可静态 import。
 

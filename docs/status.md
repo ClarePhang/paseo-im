@@ -29,6 +29,7 @@
 | P1×10 / P2×30 | 各渠道审查项 | 四组并行深审 | 审查修复提交线（36 文件 +1993/-295） | 同上 |
 | 全新安装构建失败（issue #1） | `paseo plugin add` 报 `Could not resolve type dependency "@getpaseo/client"`，侧栏无 IM 入口 | `@getpaseo/client` 只在 devDependencies，`npm ci --omit=dev` 后生产树无包，宿主构建器连 `import type` 也要解析 | gotchas §8（依赖位置已被 2026-12-05 运行时宿主 client 方案取代，见 §8「版本耦合」） |
 | Paseo 升级即拒装（0.17+） | 宿主升级后 `paseo plugin add` 被兼容范围拒绝 | runtime 打包固定 `@getpaseo/client` + 硬编码 appVersion，只能靠窄上界保平安 | gotchas §8「版本耦合」/ `tests/runtime-deps.test.ts` |
+| Paseo 0.19 飞书启动失败 | 连接详情报 `Cannot find module '@larksuiteoapi/node-sdk'` | 0.19 用共享 `plugin-process.js` 加载插件，`process.argv[1]` 指向 app.asar，运行时装载锚点失效 | gotchas §1「Paseo 0.19+ 追加约束」/ `tests/runtime-loader.test.ts` |
 
 ## 3. 自测 / 验收命令集（全部无人工可跑）
 
