@@ -168,3 +168,10 @@ net.setDefaultAutoSelectFamily(false);
 - 隔离 daemon：干净副本 `npm ci --omit=dev`（无 `@getpaseo/*`）→ `paseo plugin add <dir>` → `running / Plugin ready` → `im.list` 12 渠道 → `im.choices` 返回 agents/workspaces/providers（证明宿主 client 握手成功）。
 - 主 daemon：同一目录源 `remove + add` 后 `running / enabled`，`plugin ls` 输出 `icon: assets/icon.png`，RPC 同上。
 - 未覆盖：真实 IM 渠道收发（无渠道凭据）；registry 源待重审后复验。
+
+本机记录（2026-12-16，Paseo 0.21.3）——飞书进度卡片修复：
+
+- 现象：飞书回复日志报 `230001 invalid msg_type: card`，卡片实体创建成功后发送失败，最终回复降级为纯文本。
+- 根因：`streamStart()` 发送 cardkit 卡片实体时 `msg_type` 误用 `"card"`，飞书要求为 `"interactive"`。
+- 修复后实机验证（飞书私聊）：进度卡片创建并显示 `⏳ 正在处理…`；长任务运行中每 8 秒原地刷新计时（观察到 `⏳ 24s`）；完成后同一张卡片原地更新为最终回复并按 Markdown 渲染。
+- 未覆盖：群聊、媒体收发、超长回复分条与卡片权限缺失降级（均走单测覆盖）。

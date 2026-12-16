@@ -129,6 +129,16 @@ net.setDefaultAutoSelectFamily(false);
 4. 生产加观测日志 `sendmessage ok client=<id> bytes=<n>`，真实消息后数行数。
 四层各 1 次 → 重复在 iLink 平台显示层，拿第 4 步日志可直接反馈平台。`target-agent` 实测终判：出站 1 次 = 微信显示 1 遍（历史三连为旧缺陷时期遗留显示）。
 
+## 5.11 飞书 cardkit 进度卡片发送失败：invalid msg_type: card（230001）
+
+**现象**：飞书连接回复时日志告警 `飞书进度卡片创建失败，将直接发送最终回复：飞书发送消息失败（错误码 230001）… ext=invalid msg_type: card`；卡实体创建成功，但最终回复退化为纯文本，没有进度卡片。
+
+**根因**：`server/channels/feishu/index.ts` 的 `streamStart()` 调 `#deliver()` 发送 cardkit 卡片实体时把 `msg_type` 写成 `"card"`。飞书「发送消息」接口要求用 `card_id` 发送卡片时 `msg_type` 为 `"interactive"`，`content` 为 `{"type":"card","data":{"card_id":"<card-id>"}}`。
+
+**修复**：`streamStart()` 发送卡片消息的 `msg_type` 改为 `"interactive"`，同步更新 `tests/channels/feishu.test.ts` 断言。
+
+**验证**：Paseo 0.21.3 实机飞书私聊验证进度卡片显示 `⏳ 正在处理…`，运行中每 8 秒原地刷新计时（如 `⏳ 24s`），完成后同一张卡片原地更新为最终回复并按 Markdown 渲染。
+
 ## 6. 调试工作法（本次沉淀的流程）
 
 1. **失败详情优先**：deliver catch 同时打 `error.stack ?? message`（原始）与 `userMessage(error)`（用户文案）两行——原始行给定位，文案行给回显核对。
