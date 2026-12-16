@@ -29,6 +29,7 @@
 | P1×10 / P2×30 | 各渠道审查项 | 四组并行深审 | 审查修复提交线（36 文件 +1993/-295） | 同上 |
 | 全新安装构建失败（issue #1） | `paseo plugin add` 报 `Could not resolve type dependency "@getpaseo/client"`，侧栏无 IM 入口 | `@getpaseo/client` 只在 devDependencies，`npm ci --omit=dev` 后生产树无包，宿主构建器连 `import type` 也要解析 | gotchas §8（依赖位置已被 2026-12-05 运行时宿主 client 方案取代，见 §8「版本耦合」） |
 | Paseo 升级即拒装（0.17+） | 宿主升级后 `paseo plugin add` 被兼容范围拒绝 | runtime 打包固定 `@getpaseo/client` + 硬编码 appVersion，只能靠窄上界保平安 | gotchas §8「版本耦合」/ `tests/runtime-deps.test.ts` |
+| 关联 closed 聊天不可用（issue #9） | 发消息报“所选的 Paseo 聊天当前不可用（可能已归档）”，目标 agent 实际只处于 `closed` | 0.14.0 起空闲 1 小时回收为 `closed`（0.21.0 起也含 settled error）；插件 `refreshLinkedAgent` 用 `timeline.refetch()` 期望恢复，但 0.19+ 读历史不再加载 runtime，应调用 `reload()` | gotchas §5.10 / `tests/agents.test.ts` |
 
 ## 3. 自测 / 验收命令集（全部无人工可跑）
 

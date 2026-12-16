@@ -6,16 +6,18 @@ import { sleep } from "./files.ts";
 export type Agent = PaseoAgentHandle;
 export type WaitResult = PaseoAgentRunResult;
 
-/** A stored `closed` snapshot is not necessarily unavailable: reading the
- * timeline lets Paseo resume the saved session without sending a prompt. */
+/** A stored `closed` snapshot is not necessarily unavailable: `reload` reopens
+ * the saved session on the current host. Reading the timeline no longer loads
+ * a closed agent on Paseo 0.19+, where it only reads persisted history. */
 export async function refreshLinkedAgent(agent: Agent) {
   let snapshot = await agent.refresh();
   if (snapshot && !snapshot.agent.archivedAt && snapshot.agent.status === "closed") {
-    const timeline = await agent.timeline.refetch({ direction: "tail", limit: 1 });
-    if (timeline.error) {
-      throw new UserFacingError("关联的 Paseo 聊天无法恢复，请先在 Paseo 中检查其提供方与工作区。");
+    try {
+      snapshot = await agent.reload();
+    } catch (error) {
+      const reason = error instanceof Error && error.message ? error.message : String(error);
+      throw new UserFacingError(`关联的 Paseo 聊天无法恢复，请先在 Paseo 中检查其提供方与工作区：${reason}`);
     }
-    snapshot = await agent.refresh();
   }
   return snapshot;
 }

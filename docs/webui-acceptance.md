@@ -168,3 +168,10 @@ net.setDefaultAutoSelectFamily(false);
 - 隔离 daemon：干净副本 `npm ci --omit=dev`（无 `@getpaseo/*`）→ `paseo plugin add <dir>` → `running / Plugin ready` → `im.list` 12 渠道 → `im.choices` 返回 agents/workspaces/providers（证明宿主 client 握手成功）。
 - 主 daemon：同一目录源 `remove + add` 后 `running / enabled`，`plugin ls` 输出 `icon: assets/icon.png`，RPC 同上。
 - 未覆盖：真实 IM 渠道收发（无渠道凭据）；registry 源待重审后复验。
+
+本机记录（2026-12-16，Paseo 0.21.3）——关联 closed 聊天恢复修复：
+
+- 现象：绑定已有 Paseo 聊天后，IM 投递报 `所选的 Paseo 聊天当前不可用（可能已归档）。`；该 agent `archivedAt` 为空，仅处于 `closed`（空闲超过 1 小时被 idle runtime cleanup 回收）。
+- 根因：`refreshLinkedAgent()` 用 `timeline.refetch()` 恢复 closed 会话；Paseo 0.19+ 读历史不再加载 runtime，改为调用 `agent.reload()`。
+- 验证：直连 daemon API 对 closed agent 调用 `reload()` 后状态变为 `idle`；插件重载后日志出现 `event-dispatch is ready`。回归测试覆盖 closed→reload、idle/archived 不 reload、失败带原因。
+- 未覆盖：真实 IM 渠道再次投递验收。

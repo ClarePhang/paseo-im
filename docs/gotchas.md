@@ -129,6 +129,16 @@ net.setDefaultAutoSelectFamily(false);
 4. 生产加观测日志 `sendmessage ok client=<id> bytes=<n>`，真实消息后数行数。
 四层各 1 次 → 重复在 iLink 平台显示层，拿第 4 步日志可直接反馈平台。`target-agent` 实测终判：出站 1 次 = 微信显示 1 遍（历史三连为旧缺陷时期遗留显示）。
 
+## 5.10 关联 closed 聊天被误判为“可能已归档”（Paseo 0.19+ 行为变化）
+
+**现象**：IM 连接绑定已有 Paseo 聊天时，发消息报 `所选的 Paseo 聊天当前不可用（可能已归档）。`；目标 agent 的 `archivedAt` 为空、并未归档。在 Paseo 中打开该聊天后重试恢复正常。
+
+**根因**：Paseo 0.14.0 起，空闲超过 1 小时的 `idle` agent 会被 idle runtime cleanup 回收为 `closed`（0.21.0 起也回收 settled `error` 状态，见 Paseo PR #12842）；无 live runtime，记录/历史/会话句柄保留，可恢复。插件 `server/agents.ts` 的 `refreshLinkedAgent()` 遇到 `closed` 调用 `agent.timeline.refetch()` 期望触发恢复：Paseo 0.15–0.18 的 timeline 请求会调用 `ensureAgentLoaded()` 拉起 runtime；0.19+ 改为只读持久化历史（`loadAgentHistoryPayload()`），不再恢复，`closed` 状态保留后被 `Router.prepare` 判为不可用，和归档混成同一错误。
+
+**修复**：`refreshLinkedAgent()` 改为 `agent.reload()`（`refresh_agent_request`）恢复 closed 会话并直接使用其返回快照；归档会话不尝试恢复；reload 失败时抛出带原始原因的用户错误。回归测试 `tests/agents.test.ts` 锁定 closed→reload、idle/archived 不 reload、失败带原因。
+
+**验证**：Paseo 0.21.3 上对 closed agent 直连 daemon 调用 `reload()` 后状态变为 `idle`；插件重载后日志正常出现 `event-dispatch is ready`。
+
 ## 6. 调试工作法（本次沉淀的流程）
 
 1. **失败详情优先**：deliver catch 同时打 `error.stack ?? message`（原始）与 `userMessage(error)`（用户文案）两行——原始行给定位，文案行给回显核对。
