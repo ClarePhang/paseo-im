@@ -132,3 +132,10 @@ net.setDefaultAutoSelectFamily(false);
 - 修复后验证：插件 reload 后于 09:49:58 在线程内首次收到 MESSAGE_CREATE（bot 自发 probe，正常通过 bot 过滤链路）；随后真实用户线程消息恢复收发。
 
 回归：`tests/channels/discord.test.ts` 含三变体（无版本/尾斜杠/既有 query）归一化用例。细节 [gotchas.md](./gotchas.md) §5.13。
+
+## app.paseo.sh 自测验收（2026-12-17，本机主 daemon 0.21.5）
+
+- 环境：本机主 daemon `0.21.5`，插件目录源安装并 reload（`status: running / enabled`，日志 `[paseo] Plugin ready`）；使用无头 Chromium（Playwright）打开 `https://app.paseo.sh/` 做只读验收（临时浏览器上下文仅允许 `paseo-im` 插件，其余 18 个插件弹窗选择拒绝，未写回生产配置）。
+- 结果：首屏 HTTP 200 并连接本机 daemon（URL 带匹配的 `serverId`）；授权弹窗出现 `IM (paseo-im)` 并允许；侧栏出现 IM 入口且渲染内联 SVG logo（`paseoImTile` 渐变 id 出现在 DOM）；IM 屏标题「IM 机器人」、12 渠道列表、通用设置分区正常；Command Center 搜索 `IM` 可见「IM 机器人」入口；无未捕获 console error。
+- RPC 环回（主 daemon）：`im.list` 返回 12 渠道 / 0 连接；`im.choices` 正常返回 agents/workspaces/providers。
+- 未覆盖：真实渠道连接/收发与配对（主 daemon 无凭据，本次未新增连接）；托管应用的账户登录与多设备同步路径。
