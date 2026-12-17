@@ -35,7 +35,7 @@ A✅ B✅（握手/心跳看门狗/4004/瞬断重连/stop/abort）C✅（dm/thre
 **缺口**：isAdmin（power levels 未实现也未测——discord 管理员判定待补实现+测试）；sendMedia 大附件上限；typing 独立断言已有（901 行）记 ⚠️。
 
 ### feishu（31 用例）
-A✅（含 bot info 业务码/网络失败）B✅（WS 退避/abort 清理）C✅（p2p/群@占位替换/reply 双路径/去重重启/图片/文件/post 富文本）D✅（分块/reply_in_thread/空文本/业务码/sendMedia 30MB）E✅（cardkit 全序列/无权限降级/broken/超长分条）F— G✅（addReaction/leaveChat/isAdmin 群主+管理员）H✅（own 持久化）I⚠️（重连✅，无限速用例）J⚠️（命令菜单注册未测）
+A✅（含 bot info 业务码/网络失败）B✅（WS 退避/abort 清理）C✅（p2p/群@占位替换/reply 双路径/去重重启/图片/文件/post 富文本）D✅（分块/reply_in_thread/空文本/业务码/sendMedia 30MB）E✅（cardkit 全序列/interactive msg_type/无权限降级/broken/超长分条）F— G✅（addReaction/leaveChat/isAdmin 群主+管理员）H✅（own 持久化）I⚠️（重连✅，无限速用例）J⚠️（命令菜单注册未测）
 **缺口**：菜单注册兜底；媒体下载受 imageMaxDownloadMb 约束的用例；语音占位。
 
 ### dingtalk（23 用例）
