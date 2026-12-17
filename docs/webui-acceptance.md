@@ -175,3 +175,10 @@ net.setDefaultAutoSelectFamily(false);
 - 根因：`streamStart()` 发送 cardkit 卡片实体时 `msg_type` 误用 `"card"`，飞书要求为 `"interactive"`。
 - 修复后实机验证（飞书私聊）：进度卡片创建并显示 `⏳ 正在处理…`；长任务运行中每 8 秒原地刷新计时（观察到 `⏳ 24s`）；完成后同一张卡片原地更新为最终回复并按 Markdown 渲染。
 - 未覆盖：群聊、媒体收发、超长回复分条与卡片权限缺失降级（均走单测覆盖）。
+
+本机记录（2026-12-16，Paseo 0.21.3）——关联 closed 聊天恢复修复：
+
+- 现象：绑定已有 Paseo 聊天后，IM 投递报 `所选的 Paseo 聊天当前不可用（可能已归档）。`；该 agent `archivedAt` 为空，仅处于 `closed`（空闲超过 1 小时被 idle runtime cleanup 回收）。
+- 根因：`refreshLinkedAgent()` 用 `timeline.refetch()` 恢复 closed 会话；Paseo 0.19+ 读历史不再加载 runtime，改为调用 `agent.reload()`。
+- 验证：直连 daemon API 对 closed agent 调用 `reload()` 后状态变为 `idle`；插件重载后日志出现 `event-dispatch is ready`。回归测试覆盖 closed→reload、idle/archived 不 reload、失败带原因。
+- 未覆盖：真实 IM 渠道再次投递验收。
