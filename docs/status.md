@@ -33,6 +33,7 @@
 | 关联 closed 聊天不可用（issue #9） | 发消息报“所选的 Paseo 聊天当前不可用（可能已归档）”，目标 agent 实际只处于 `closed` | 0.14.0 起空闲 1 小时回收为 `closed`（0.21.0 起也含 settled error）；插件 `refreshLinkedAgent` 用 `timeline.refetch()` 期望恢复，但 0.19+ 读历史不再加载 runtime，应调用 `reload()` | gotchas §5.10 / `tests/agents.test.ts` |
 | Paseo 0.19 飞书启动失败 | 连接详情报 `Cannot find module '@larksuiteoapi/node-sdk'` | 0.19 用共享 `plugin-process.js` 加载插件，`process.argv[1]` 指向 app.asar，运行时装载锚点失效 | gotchas §1「Paseo 0.19+ 追加约束」/ `tests/runtime-loader.test.ts` |
 | 钉钉退避期间删连接插件崩溃（issue #7） | 删除连接后 IM 入口消失，宿主报 `Plugin process exited: paseo-im` | `void ensureConnected()` 的后台 promise 在 stop abort `sleep` 时逃逸为 unhandledRejection | gotchas §5.12 / `tests/channels/dingtalk.test.ts` |
+| Discord 线程消息全缺 | 频道首条 mention 可达，线程内消息一律收不到，DM 正常 | `/gateway/bot` URL 无版本参数被按旧版对待，线程 MESSAGE_CREATE 不下发 | gotchas §10 |
 
 ## 3. 自测 / 验收命令集（全部无人工可跑）
 

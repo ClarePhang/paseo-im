@@ -231,7 +231,13 @@ export class DiscordAdapter implements ChannelAdapter {
     if (url === "") {
       throw new UserFacingError("Discord 未返回可用的 Gateway 地址，请稍后重试或检查 Discord 服务状态。");
     }
-    await this.connect(url);
+    const versioned = new URL(url);
+    // Unversioned gateway URLs are treated as a legacy version where thread
+    // messages are never dispatched; force v10/json regardless of trailing
+    // slash or any pre-existing query parameters.
+    versioned.searchParams.set("v", "10");
+    versioned.searchParams.set("encoding", "json");
+    await this.connect(versioned.toString());
   }
 
   private async connect(url: string): Promise<void> {

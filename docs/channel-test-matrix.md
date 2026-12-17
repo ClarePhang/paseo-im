@@ -30,8 +30,8 @@ A✅ B✅（退避/409 终止/stop）C✅（批量去重入库+媒体落盘+call
 A✅ B✅（退避/断线重连恢复）C✅（过滤/replyToBot/去重落盘）D✅（mrkdwn/fence/thread_ts/messageId/三步上传/markdown 回退/editMessage not_modified）E✅（startStream→append→stop + 回退）F— G— H✅ I✅（429/invalid_auth）J✅（mrkdwn 转换/chunks）
 **缺口**：interactive envelope 只 ACK 分支；completeUploadExternal 失败分支。
 
-### discord（42 用例）
-A✅ B✅（握手/心跳看门狗/4004/瞬断重连/stop/abort）C✅（dm/thread 创建与路由/reply/lookup 降级/snowflake）D✅（分块/message_reference 首块/空文本）E⚠️（editMessage 已测）F— G✅（leaveChat）H✅（去重）I✅（4004/心跳超时）J✅（原生线程）
+### discord（44 用例）
+A✅ B✅（握手/心跳看门狗/4004/瞬断重连/stop/abort/**gateway URL 归一化 v10+json**：无版本/尾斜杠/既有 query 三变体）C✅（dm/thread 创建与路由/reply/lookup 降级/snowflake）D✅（分块/message_reference 首块/空文本）E⚠️（editMessage 已测）F— G✅（leaveChat）H✅（去重）I✅（4004/心跳超时）J✅（原生线程）
 **缺口**：isAdmin（power levels 未实现也未测——discord 管理员判定待补实现+测试）；sendMedia 大附件上限；typing 独立断言已有（901 行）记 ⚠️。
 
 ### feishu（31 用例）
