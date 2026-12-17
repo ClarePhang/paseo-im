@@ -189,11 +189,12 @@ net.setDefaultAutoSelectFamily(false);
 - 根因：0.19 用共享 `plugin-process.js` 加载插件，`process.argv[1]` 不再位于插件目录。
 - 修复后：`paseo plugin reload paseo-im` → 日志出现 SDK `event-dispatch is ready`；`im.list` 返回 `running: true / ready: true / lastError: null`；`im.test` 返回 `{ok:true}`（凭据有效）。
 - 未覆盖：真实消息收发（本次只验证连接与凭据）。
+
 ## G. Discord 线程收信修复（2026-12-16，实机对照实验）
 
 现象：生产 daemon 上 Discord bot 对频道首条 mention 有响应，线程内消息（mention 与否）一律无响应；DM 正常。
 
-实机取证（homebrain 生产 daemon，逐层排除）：
+实机取证（<daemon-host> 生产 daemon，逐层排除）：
 
 - Discord API 直查：用户消息是正规 user mention（排除 role mention / 消息形状问题）；bot 的 guild/thread member 与权限正常。
 - adapter 的 gateway 帧日志：READY/GUILD_CREATE/CHANNEL_CREATE/heartbeat 全部到达，**MESSAGE_CREATE 一帧未到**——事件在到达插件前就已缺失（非内部处理丢失）。
