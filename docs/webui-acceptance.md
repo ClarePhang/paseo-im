@@ -182,3 +182,10 @@ net.setDefaultAutoSelectFamily(false);
 - 根因：`refreshLinkedAgent()` 用 `timeline.refetch()` 恢复 closed 会话；Paseo 0.19+ 读历史不再加载 runtime，改为调用 `agent.reload()`。
 - 验证：直连 daemon API 对 closed agent 调用 `reload()` 后状态变为 `idle`；插件重载后日志出现 `event-dispatch is ready`。回归测试覆盖 closed→reload、idle/archived 不 reload、失败带原因。
 - 未覆盖：真实 IM 渠道再次投递验收。
+
+本机记录（2026-12-07，Paseo 0.19.3）——运行时依赖装载修复：
+
+- 现象：飞书连接启动报 `Cannot find module '@larksuiteoapi/node-sdk'`，Require stack 指向 `app.asar/.../plugins/package.json`；依赖实际已装在插件 checkout 的 `node_modules`。
+- 根因：0.19 用共享 `plugin-process.js` 加载插件，`process.argv[1]` 不再位于插件目录。
+- 修复后：`paseo plugin reload paseo-im` → 日志出现 SDK `event-dispatch is ready`；`im.list` 返回 `running: true / ready: true / lastError: null`；`im.test` 返回 `{ok:true}`（凭据有效）。
+- 未覆盖：真实消息收发（本次只验证连接与凭据）。
