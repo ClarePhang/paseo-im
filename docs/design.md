@@ -172,6 +172,7 @@ media-inbox/                # 入站媒体临时区（TTL 清理）
 - QR 渠道：`im.pairing.start/poll` 轮询渲染 `qrDataUrl`（RN `Image`）+ 状态行。
 - 全局设置段：图片输入限制、忙时 queue/steer、附件 TTL。
 - 数据获取：`client.rpc()` + 5s 轮询（paseo-telegram 同款，无订阅推送可用）。RN 原语、`theme.colors`、`layout.compact`，无 DOM。
+- 国际化：客户端使用宿主 SDK 的 `defineTranslations` + `useTranslation`（`client/i18n.ts`，`en` 必填 + `zh-CN`），随宿主 app 语言自动切换；screen / 侧栏 / Command Center 标题用 `PluginText`（`imMessages.message(...)`）；渠道 title/hint/字段 label/placeholder 等展示文案集中在 `client/i18n.ts`，`shared/channels.ts` 只保留服务端所需的结构与兜底中文。`tests/client-i18n.test.ts` 校验 en/zh 键与占位符对齐。服务端 `UserFacingError` 文案目前仍回落中文，后续阶段改为结构化错误码 + 客户端翻译。
 
 品牌资源：插件列表/设置页用 manifest 的 `icon` → `assets/icon.png`（512×512 RGBA；可编辑源 `assets/icon.svg`）。侧栏行与 Command Center 项用同款内联 SVG（`client/logo.ts` 的 `IM_LOGO_SVG`，无滤镜/裁剪，渐变 id `paseoImTile`）传给 `SidebarRow` 与 `addCommandCenterItem` 的 `icon`；`tests/client-logo.test.ts` 用宿主 `findSvgIconProblem` 校验其合法性。`npm run check:package` 校验 PNG 存在与尺寸。改图时同步 `assets/icon.svg`、重新渲染 `assets/icon.png`、并更新 `client/logo.ts` 内联串。
 

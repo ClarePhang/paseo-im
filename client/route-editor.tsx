@@ -1,9 +1,10 @@
 import type { PluginSurfaceProps } from "@getpaseo/plugin/client";
-import type { Target, Policy, Connection } from "../shared/config.ts";
+import type { Target, Policy } from "../shared/config.ts";
 import type { Choices } from "../shared/contracts.ts";
 import { SettingsCard, SettingsRow, SettingsSelect, SettingsSwitch, SettingsInput } from "@getpaseo/plugin/client/ui";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
+import { useImI18n } from "./i18n.ts";
 
 interface RouteEditorProps {
   theme: PluginSurfaceProps["theme"];
@@ -18,11 +19,12 @@ function AgentTargetEditor({
   target,
   onChange,
 }: { target: Extract<Target, { kind: "agent" }> } & Omit<RouteEditorProps, "target"> & { target: Target }) {
+  const { t } = useImI18n();
   const agentTarget = target.kind === "agent" ? target : null;
   return (
     <View style={{ gap: 8 }}>
       <SettingsSelect
-        label="Paseo 聊天"
+        label={t("route.paseoChat")}
         value={agentTarget?.agentId ?? ""}
         options={(choices?.agents ?? []).map((agent) => ({ value: agent.id, label: agent.title }))}
         onValueChange={(agentId) =>
@@ -30,16 +32,14 @@ function AgentTargetEditor({
         }
       />
       <SettingsSwitch
-        label="多会话共享此聊天历史"
-        hint="默认一个 IM 会话独占一个聊天；开启后多个 IM 会话写入同一历史。"
+        label={t("route.sharedHistory")}
+        hint={t("route.sharedHistoryHint")}
         value={agentTarget?.sharedHistory ?? false}
         onValueChange={(sharedHistory) => {
           if (agentTarget?.agentId) onChange({ kind: "agent", agentId: agentTarget.agentId, sharedHistory });
         }}
       />
-      <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12 }}>
-        未在列表中的聊天可先在 Paseo 中打开后再选择。
-      </Text>
+      <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12 }}>{t("route.agentNote")}</Text>
     </View>
   );
 }
@@ -50,6 +50,7 @@ function WorkspaceTargetEditor({
   target,
   onChange,
 }: { target: Extract<Target, { kind: "workspace" }> } & Omit<RouteEditorProps, "target"> & { target: Target }) {
+  const { t } = useImI18n();
   const workspaceTarget = target.kind === "workspace" ? target : null;
   const profile = workspaceTarget?.profile;
   // 模型 ID 本身可含斜杠（如 "omp/opencode-zen/big-pickle"）：provider 取首段，其余全部是 model
@@ -63,7 +64,7 @@ function WorkspaceTargetEditor({
   return (
     <View style={{ gap: 8 }}>
       <SettingsSelect
-        label="工作区"
+        label={t("route.workspace")}
         value={workspaceTarget?.workspaceId ?? ""}
         options={(choices?.workspaces ?? []).map((workspace) => ({ value: workspace.id, label: workspace.name }))}
         onValueChange={(workspaceId) =>
@@ -76,7 +77,7 @@ function WorkspaceTargetEditor({
       />
       <OptionPicker
         theme={theme}
-        label="提供方"
+        label={t("route.provider")}
         value={providerId ?? ""}
         options={(choices?.providers ?? []).map((entry) => ({ value: entry.id, label: entry.label }))}
         onChange={(nextProviderId) => {
@@ -97,7 +98,7 @@ function WorkspaceTargetEditor({
       {provider ? (
         <OptionPicker
           theme={theme}
-          label="模型"
+          label={t("route.model")}
           value={modelId ?? ""}
           options={provider.models.map((entry) => ({ value: entry.id, label: entry.label }))}
           onChange={(nextModelId) => {
@@ -117,9 +118,9 @@ function WorkspaceTargetEditor({
       ) : null}
       {model && model.modes.length ? (
         <SettingsSelect
-          label="模式"
+          label={t("route.mode")}
           value={profile?.modeId ?? ""}
-          options={[{ value: "", label: "默认" }, ...model.modes.map((mode) => ({ value: mode.id, label: mode.label }))]}
+          options={[{ value: "", label: t("common.default") }, ...model.modes.map((mode) => ({ value: mode.id, label: mode.label }))]}
           onValueChange={(modeId) => {
             if (!workspaceTarget) return;
             onChange({
@@ -137,9 +138,9 @@ function WorkspaceTargetEditor({
       ) : null}
       {model && model.thinking.length ? (
         <SettingsSelect
-          label="思考等级"
+          label={t("route.thinking")}
           value={profile?.thinkingOptionId ?? ""}
-          options={[{ value: "", label: "默认" }, ...model.thinking.map((option) => ({ value: option.id, label: option.label }))]}
+          options={[{ value: "", label: t("common.default") }, ...model.thinking.map((option) => ({ value: option.id, label: option.label }))]}
           onValueChange={(thinkingOptionId) => {
             if (!workspaceTarget) return;
             onChange({
@@ -156,27 +157,25 @@ function WorkspaceTargetEditor({
         />
       ) : null}
       <SettingsInput
-          label="系统提示词"
-          hint="可选；仅用于新创建的会话"
-          initialValue={profile?.systemPrompt ?? ""}
-          placeholder="可选"
-          onChangeText={(systemPrompt) => {
-            if (!workspaceTarget) return;
-            onChange({
-              kind: "workspace",
-              workspaceId: workspaceTarget.workspaceId,
-              profile: {
-                provider: providerValue,
-                modeId: profile?.modeId,
-                thinkingOptionId: profile?.thinkingOptionId,
-                systemPrompt,
-              },
-            });
-          }}
-        />
-      <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12 }}>
-        每个 IM 会话在该工作区创建独立聊天与历史。
-      </Text>
+        label={t("route.systemPrompt")}
+        hint={t("route.systemPromptHint")}
+        initialValue={profile?.systemPrompt ?? ""}
+        placeholder={t("route.optional")}
+        onChangeText={(systemPrompt) => {
+          if (!workspaceTarget) return;
+          onChange({
+            kind: "workspace",
+            workspaceId: workspaceTarget.workspaceId,
+            profile: {
+              provider: providerValue,
+              modeId: profile?.modeId,
+              thinkingOptionId: profile?.thinkingOptionId,
+              systemPrompt,
+            },
+          });
+        }}
+      />
+      <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12 }}>{t("route.workspaceNote")}</Text>
     </View>
   );
 }
@@ -184,16 +183,17 @@ function WorkspaceTargetEditor({
 /** Destination editor: bind an existing chat or create per-conversation agents
  * in a workspace, for the default route or one conversation override. */
 export function RouteEditor({ theme, choices, target, onChange }: RouteEditorProps) {
+  const { t } = useImI18n();
   const kind = target?.kind ?? "none";
   return (
     <View style={{ gap: 8 }}>
       <SettingsSelect
-        label="去向类型"
+        label={t("route.destinationType")}
         value={kind}
         options={[
-          { value: "none", label: "未设置（不响应）" },
-          { value: "agent", label: "已有 Paseo 聊天" },
-          { value: "workspace", label: "工作区（每会话新建聊天）" },
+          { value: "none", label: t("route.none") },
+          { value: "agent", label: t("route.agent") },
+          { value: "workspace", label: t("route.workspaceDestination") },
         ]}
         onValueChange={(value) => {
           if (value === "agent") {
@@ -231,52 +231,53 @@ export function PolicyEditor({
   policy: Policy;
   onChange: (policy: Policy) => void;
 }) {
+  const { t } = useImI18n();
   return (
     <SettingsCard>
       <SettingsSelect
-        label="私聊权限"
+        label={t("policy.directMessages")}
         value={policy.directMessages}
         options={[
-          { value: "operators", label: "仅名单用户" },
-          { value: "everyone", label: "所有人" },
+          { value: "operators", label: t("policy.operatorsOnly") },
+          { value: "everyone", label: t("policy.everyone") },
         ]}
         onValueChange={(value) => onChange({ ...policy, directMessages: value as Policy["directMessages"] })}
       />
       <SettingsSelect
-        label="群聊触发"
+        label={t("policy.groupTrigger")}
         value={policy.invocation}
         options={[
-          { value: "mentions", label: "被 @ 或回复时" },
-          { value: "all", label: "全部消息" },
+          { value: "mentions", label: t("policy.mentions") },
+          { value: "all", label: t("policy.allMessages") },
         ]}
         onValueChange={(value) => onChange({ ...policy, invocation: value as Policy["invocation"] })}
       />
       <SettingsSelect
-        label="群聊请求权限"
-        hint="「群管理员」需渠道支持管理员查询（QQ/钉钉/企业微信应用/iMessage 不支持，按名单用户处理）"
+        label={t("policy.groupRequesters")}
+        hint={t("policy.groupRequestersHint")}
         value={policy.groupUsers}
         options={[
-          { value: "operators", label: "仅名单用户" },
-          { value: "admins", label: "群管理员" },
-          { value: "everyone", label: "所有群成员" },
+          { value: "operators", label: t("policy.operatorsOnly") },
+          { value: "admins", label: t("policy.groupAdmins") },
+          { value: "everyone", label: t("policy.allMembers") },
         ]}
         onValueChange={(value) => onChange({ ...policy, groupUsers: value as Policy["groupUsers"] })}
       />
       <SettingsSelect
-        label="群接入方式"
+        label={t("policy.groupAdmission")}
         value={policy.groupAdmission}
         options={[
-          { value: "approval", label: "接入需审批" },
-          { value: "operators", label: "名单用户可接入（仍需审批）" },
-          { value: "everyone", label: "自动接入" },
+          { value: "approval", label: t("policy.admissionApproval") },
+          { value: "operators", label: t("policy.admissionOperators") },
+          { value: "everyone", label: t("policy.admissionEveryone") },
         ]}
         onValueChange={(value) => onChange({ ...policy, groupAdmission: value as Policy["groupAdmission"] })}
       />
       <SettingsInput
-        label="用户名单"
-        hint="逗号分隔的用户 ID；私聊/群聊选中“名单用户”时生效"
+        label={t("policy.operators")}
+        hint={t("policy.operatorsHint")}
         initialValue={policy.operators.join(", ")}
-        placeholder="如 10086, ou_abc123, @user:example.org"
+        placeholder={t("policy.operatorsPlaceholder")}
         onChangeText={(text) =>
           onChange({
             ...policy,
@@ -290,23 +291,6 @@ export function PolicyEditor({
       />
     </SettingsCard>
   );
-}
-
-export function statusText(connection: {
-  config: Connection;
-  running: boolean;
-  lastError: string | null;
-  ready: boolean;
-  pendingGroups: unknown[];
-}): { label: string; tone: "ok" | "warn" | "idle" } {
-  if (!connection.config.enabled) return { label: "已暂停", tone: "idle" };
-  if (connection.lastError) return { label: "需要关注", tone: "warn" };
-  if (connection.pendingGroups.length > 0) return { label: "有群待审批", tone: "warn" };
-  if (!connection.config.target && Object.keys(connection.config.bindings).length === 0) {
-    return { label: "待选择去向", tone: "warn" };
-  }
-  if (!connection.running) return { label: "连接中…", tone: "idle" };
-  return { label: "就绪", tone: "ok" };
 }
 
 /** 长列表选择器：宿主自适应菜单选项超高时无法滚动，这里用屏内 ScrollView
@@ -324,6 +308,7 @@ export function OptionPicker({
   options: readonly { label: string; value: string }[];
   onChange: (value: string) => void;
 }) {
+  const { t } = useImI18n();
   const [open, setOpen] = useState(false);
   const current = options.find((option) => option.value === value);
   return (
@@ -331,8 +316,9 @@ export function OptionPicker({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
+        accessibilityState={{ expanded: open }}
         onPress={() => setOpen((prev) => !prev)}
-        style={{ paddingVertical: 10 }}
+        style={({ pressed }) => ({ paddingVertical: 12, minHeight: 44, justifyContent: "center", opacity: pressed ? 0.7 : 1 })}
       >
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Text style={{ color: theme.colors.foreground, flex: 1 }}>{label}</Text>
@@ -344,7 +330,7 @@ export function OptionPicker({
             }}
             numberOfLines={1}
           >
-            {current?.label ?? "未选择"}
+            {current?.label ?? t("common.notSelected")}
           </Text>
           <Text style={{ color: theme.colors.foregroundMuted }}>{open ? "▾" : "›"}</Text>
         </View>
@@ -365,15 +351,19 @@ export function OptionPicker({
               <Pressable
                 key={option.value}
                 accessibilityRole="button"
+                accessibilityLabel={option.label}
+                accessibilityState={{ selected: option.value === value }}
                 onPress={() => {
                   onChange(option.value);
                   setOpen(false);
                 }}
-                style={{
-                  paddingVertical: 9,
+                style={({ pressed }) => ({
+                  paddingVertical: 11,
+                  minHeight: 44,
                   paddingHorizontal: 12,
-                  backgroundColor: option.value === value ? theme.colors.accent : "transparent",
-                }}
+                  justifyContent: "center",
+                  backgroundColor: option.value === value ? theme.colors.accent : pressed ? theme.colors.surface1 : "transparent",
+                })}
               >
                 <Text
                   style={{
@@ -386,7 +376,7 @@ export function OptionPicker({
               </Pressable>
             ))}
             {options.length === 0 ? (
-              <Text style={{ color: theme.colors.foregroundMuted, padding: 10 }}>暂无可选项</Text>
+              <Text style={{ color: theme.colors.foregroundMuted, padding: 10 }}>{t("common.noOptions")}</Text>
             ) : null}
           </ScrollView>
         </View>

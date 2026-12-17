@@ -139,3 +139,11 @@ net.setDefaultAutoSelectFamily(false);
 - 结果：首屏 HTTP 200 并连接本机 daemon（URL 带匹配的 `serverId`）；授权弹窗出现 `IM (paseo-im)` 并允许；侧栏出现 IM 入口且渲染内联 SVG logo（`paseoImTile` 渐变 id 出现在 DOM）；IM 屏标题「IM 机器人」、12 渠道列表、通用设置分区正常；Command Center 搜索 `IM` 可见「IM 机器人」入口；无未捕获 console error。
 - RPC 环回（主 daemon）：`im.list` 返回 12 渠道 / 0 连接；`im.choices` 正常返回 agents/workspaces/providers。
 - 未覆盖：真实渠道连接/收发与配对（主 daemon 无凭据，本次未新增连接）；托管应用的账户登录与多设备同步路径。
+
+## 设置页 P0 + 客户端双语（2026-12-17，Paseo 0.21.5 + app.paseo.sh）
+
+- 设置页 P0：连接详情改为底部固定「保存/放弃」栏 + 未保存离开确认 + 删除/移出二次确认；测试/审批/移出错误进入可见反馈区（含 live region）；列表/choices 补加载/错误/重试态；渠道接入必填校验为字段行内错误；通用设置改本地草稿 + 范围/整数校验 + 显式保存 + 保存成功/失败反馈；渠道行使用渠道图标、可访问 button/aria-label（实测高 44px）；返回控件高 44px；配对二维码带无障碍标签；配对状态枚举本地化。
+- 客户端双语：`client/i18n.ts`（SDK `defineTranslations`，`en` + `zh-CN`）；侧栏/屏幕/Command Center 标题用 `PluginText`；`screen.tsx` / `route-editor.tsx` 文案全部走 `t()`；跟随宿主 app 语言切换。
+- 实机验证（`app.paseo.sh`，主 daemon 0.21.5）：英文宿主 13/13 通过（标题 `IM bots`、Command Center 搜索 `IM` 出现 `IM bots`、渠道英文名、状态/设置/控件英文、无中文残留；渠道行 `role=button` + `aria-label` 高 44px；飞书表单必填校验显示 2 处行内错误）；中文宿主（临时浏览器 `@paseo:app-settings.language=zh-CN`）7/7 通过（`IM 机器人`、飞书/微信等、`未接入`/`通用设置`/`保存`/`放弃修改`、无英文残留）；均无 console error。
+- 测试：串行全量 478/478 通过（新增 `tests/client-i18n.test.ts` 3 项）。
+- 未覆盖：服务端 `UserFacingError` 文案仍为中文（Phase 2 错误码化）；连接详情保存/确认流程未在真实连接上操作（主 daemon 无生产连接，避免写入数据）；手机 compact 布局待补测。
