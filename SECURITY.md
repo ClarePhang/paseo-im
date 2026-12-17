@@ -1,26 +1,30 @@
-# 安全政策（SECURITY）
+# Security Policy
 
-## 报告漏洞
+## Reporting a vulnerability
 
-请通过 **GitHub Security Advisories**（仓库 Security 标签 → Report a vulnerability）私下报告，**不要**在公开 issue/PR/IM 会话中披露细节。
+Report privately via **GitHub Security Advisories** (repository Security tab → Report a vulnerability). Do **not** disclose details in public issues, PRs, or IM chats.
 
-包含：受影响版本（commit/版本号）、渠道、复现步骤或 PoC、影响评估。
+Include: affected version (commit/tag), channel, reproduction steps or PoC, impact assessment.
 
-## 承诺
+## Commitment
 
-- 48 小时内确认收到，7 天内给出初步评估与修复计划。
-- 修复发布前不公开细节；修复后将你加入致谢（如你同意）。
+- Acknowledge receipt within 48 hours and provide an initial assessment and fix plan within 7 days.
+- Details remain private until a fix is released; reporters are credited after release if they agree.
 
-## 高敏区域提示
+## High-sensitivity areas
 
-本项目接入多个 IM 平台，以下位置的问题请**优先私下报告**：
+This project connects to multiple IM platforms. Report issues privately first for:
 
-- 凭据存储与读取（`$PASEO_HOME/plugin-data/paseo-im/secrets/`、`server/secret-store.ts`）
-- 第三方 IM 输入的信任边界（所有入站内容视为不可信输入：`server/bridge.ts`、各渠道 `normalize.ts`）
-- 微信/iMessage 等非公开协议通道（`server/channels/weixin/`、`imessage/`）
-- 脱敏守卫绕过（`scripts/check-redaction.mjs` 的规则缺口）
+- Credential storage and reading (`$PASEO_HOME/plugin-data/paseo-im/secrets/`, `server/secret-store.ts`)
+- Trust boundary for third-party IM input (treat all inbound content as untrusted: `server/bridge.ts`, each channel's `normalize.ts`)
+- Undocumented-protocol channels (WeChat / iMessage: `server/channels/weixin/`, `imessage/`)
+- Redaction guard bypasses (gaps in `scripts/check-redaction.mjs` rules)
 
-## 范围外
+## Out of scope
 
-- 非官方协议渠道（微信/WhatsApp/iMessage）的平台侧账号风险（封号、限流）不属于安全漏洞。
-- 依赖包自身的漏洞请同步上游，同时欢迎告知我们以便升级。
+- Platform-side account risk for unofficial protocol channels (WeChat / WhatsApp / iMessage bans, rate limits) is not a security vulnerability.
+- Dependency vulnerabilities: notify upstream as well; a heads-up is welcome so we can upgrade.
+
+## 中文摘要
+
+请通过 GitHub Security Advisories 私下报告，不要在公开 issue/PR/IM 会话中披露细节；48 小时内确认、7 天内给出初步评估；凭据存储、入站信任边界、非公开协议通道、脱敏守卫绕过属高敏区域；平台封号/限流与依赖自身漏洞不在本政策范围内。

@@ -1,7 +1,7 @@
 # paseo-im 架构设计
 
 状态：设计定稿（v1，2026-11-07）
-参考：`_refs/dsh-im`（渠道协议事实来源，MIT）、`_refs/paseo-telegram`（插件组织形式模板，MIT）
+参考：[dsh-im](https://github.com/xmanrui/dsh-im)（渠道协议事实来源，MIT）、[paseo-telegram](https://github.com/Daaaaave/paseo-telegram)（插件组织形式模板，MIT）
 
 ## 1. 目标与非目标
 
@@ -115,13 +115,14 @@ v1 无 owner 配对子系统（paseo-telegram 因 token 共享场景引入；此
 | `im.pairing.start` | `{ channel, id? }` | `{ attemptId }`（owner 配对 / whatsapp / weixin / wecom 扫码） |
 | `im.pairing.poll` | `{ attemptId }` | `{ status: pending|scanned|ok|expired|failed, qrDataUrl?, detail? }` |
 | `im.test` | `{ id }` | `{ ok, detail }` |
-| `im.settings.save` | `{ settings, revision }` | `{}` |
+
+通用设置由宿主 `registerSettings(imSettings)` 托管，不经插件 RPC（`im.list` 返回当前 settings）。
 
 ### 3.5 持久化布局（`$PASEO_HOME/plugin-data/paseo-im/`）
 
 ```
 connections.json            # Registry 文档 {version:1, connections:[…]}，无任何机密
-settings.json               # defineSettings 宿主托管（图片限制/排队模式/附件 TTL）
+settings.json               # registerSettings 宿主托管（图片限制/排队模式/附件 TTL）
 secrets/<id>.json           # 0600，机密字段集中
 connections/<id>/state.json # 游标、jobs（含 receipt/after 边界）、conversations、groups、pendingGroups
 pairing/<attemptId>.json    # 配对会话（nonce hash、过期、QR 状态）
@@ -172,7 +173,7 @@ media-inbox/                # 入站媒体临时区（TTL 清理）
 - 全局设置段：图片输入限制、忙时 queue/steer、附件 TTL。
 - 数据获取：`client.rpc()` + 5s 轮询（paseo-telegram 同款，无订阅推送可用）。RN 原语、`theme.colors`、`layout.compact`，无 DOM。
 
-品牌资源：插件列表/设置页用 manifest 的 `icon` → `assets/icon.png`（512×512 RGBA；可编辑源 `assets/icon.svg`）。`npm run check:package` 校验其存在与尺寸。侧栏行字形仍用 Lucide `MessagesSquare`，与同级插件一致；如需侧栏显示彩色 logo，可把内联 SVG 传给 `SidebarRow` 的 `icon`。
+品牌资源：插件列表/设置页用 manifest 的 `icon` → `assets/icon.png`（512×512 RGBA；可编辑源 `assets/icon.svg`）。侧栏行与 Command Center 项用同款内联 SVG（`client/logo.ts` 的 `IM_LOGO_SVG`，无滤镜/裁剪，渐变 id `paseoImTile`）传给 `SidebarRow` 与 `addCommandCenterItem` 的 `icon`；`tests/client-logo.test.ts` 用宿主 `findSvgIconProblem` 校验其合法性。`npm run check:package` 校验 PNG 存在与尺寸。改图时同步 `assets/icon.svg`、重新渲染 `assets/icon.png`、并更新 `client/logo.ts` 内联串。
 
 ## 7. 与参考实现的差异决策
 

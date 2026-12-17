@@ -1,20 +1,25 @@
-# 贡献者行为准则（Contributor Covenant v2.1）
+# Code of Conduct (Contributor Covenant v2.1)
 
-## 我们的承诺
+## Our pledge
 
-为营造开放友好的环境，无论年龄、体型、显性或隐性残障、族裔、性征、性别认同与表达、经验水平、教育程度、社会经济地位、国籍、个人形象、种族、宗教、性取向，我们承诺让每一位参与者免受骚扰。
+We as contributors and maintainers pledge to make participation in our project and our community a harassment-free experience for everyone, regardless of age, body size, visible or invisible disability, ethnicity, sex characteristics, gender identity and expression, level of experience, education, socio-economic status, nationality, personal appearance, race, religion, or sexual identity and orientation.
 
-## 我们的标准
+## Our standards
 
-**鼓励**：对账号风险（如非官方协议封号风险）的明确提示、宽容的错误、 giving/receiving 建设性反馈、对社区负责。
-**不可接受**：性化语言与性骚扰、挑衅/侮辱/人身攻击、公开他人隐私（住址、邮箱、IM ID、凭据）、职业性骚扰、其他不当行为。
+**Encouraged**: clear warnings about account risk (e.g., bans on unofficial protocols), patience with mistakes, constructive feedback giving and receiving, responsibility toward the community.
 
-注意：本项目讨论 IM 平台与账号运营，**分享他人 IM 账号、对话记录、凭据**属不可接受行为，无论当事人是否同意公开。
+**Unacceptable**: sexualized language or harassment, trolling/insults/personal attacks, publishing others' private information (home address, email, IM IDs, credentials), professional harassment, or other inappropriate conduct.
 
-## 执行
+Note: this project discusses IM platforms and account operation — **sharing other people's IM accounts, chat logs, or credentials is unacceptable**, whether or not the person agreed to it.
 
-违反准则可向维护者报告（见 SECURITY.md 联系渠道）。维护者有权按其判断删除、编辑、拒绝与本准则不符的评论、提交、代码、issue/PR，并临时或永久封禁。
+## Enforcement
 
-## 归属
+Violations can be reported to the maintainers (contact channel in [SECURITY.md](./SECURITY.md)). Maintainers may remove, edit, or reject comments, commits, code, issues/PRs that violate this Code, and may temporarily or permanently ban contributors.
 
-本准则改编自 [Contributor Covenant v2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/)，按 CC BY 4.0 授权。
+## Attribution
+
+Adapted from [Contributor Covenant v2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/), licensed under CC BY 4.0.
+
+## 中文摘要
+
+本准则适配自 Contributor Covenant v2.1：禁止性化语言/骚扰、挑衅侮辱、公开他人隐私（含 IM 账号、对话记录、凭据）等行为；违规可向维护者报告并处理。语义以英文版为准。

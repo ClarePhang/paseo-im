@@ -2,7 +2,7 @@
 
 状态：规划定稿（v1，2026-11-07）。
 
-> 历史规划。实现现状、版本策略与验收记录以 `docs/design.md`、`docs/status.md`、`docs/webui-acceptance.md` 为准；版本兼容已于 2026-12-05 改为运行时加载宿主 `@getpaseo/client`（见 gotchas §8）。
+> 历史规划。实现现状、版本策略与验收记录以 `docs/design.md`、`docs/status.md`、`docs/acceptance-log.md` 为准；版本兼容已于 2026-12-05 改为运行时加载宿主 `@getpaseo/client`（见 gotchas §8）。
 
 ## 1. 里程碑与任务分解
 
@@ -71,7 +71,7 @@
 3. `paseo plugin install /home/clare/clare_oss/paseo/paseo-im && paseo plugin ls` → `running`，无 load error。
 4. `paseo plugin logs paseo-im` 无崩溃输出。
 5. Paseo 应用内：sidebar 出现 IM 入口；screen 打开渲染渠道列表（宽窗口 + compact + 深浅主题）。
-6. 每渠道：testConnection 单测路径绿（mock）；**QQ 渠道已完成真实凭据端到端验收**（在线/入站/去重/准入/绑定 workspace/agent 回复发回 QQ，见 webui-acceptance.md QQ 节）；其余渠道待凭据逐渠道联调。
+6. 每渠道：testConnection 单测路径绿（mock）；**QQ 渠道已完成真实凭据端到端验收**（在线/入站/去重/准入/绑定 workspace/agent 回复发回 QQ，见 `docs/acceptance-log.md` QQ 节）；其余渠道待凭据逐渠道联调。
 7. RPC 错误路径：connect 传非法 token → UserFacingError 文案直达 UI。
 
 ## 4. 明确范围声明

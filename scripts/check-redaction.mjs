@@ -116,7 +116,7 @@ const report = (hit) => {
 };
 
 // —— 1. 文件内容扫描 ——
-const EXEMPT = ["docs/plan.md", "npm-shrinkwrap.json", "package-lock.json"];
+const EXEMPT = ["docs/archive/plan.md", "docs/plan.md", "npm-shrinkwrap.json", "package-lock.json"];
 const files = execSync("git ls-files", { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 })
   .split("\n")
   .filter((file) => /\.(md|ts|tsx|mjs|js|json)$/.test(file))

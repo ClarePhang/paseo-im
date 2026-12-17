@@ -1,7 +1,8 @@
 # 调试与修复知识库（gotchas）
 
 来源：paseo-im 验收期（2026-11-06/07）真实故障与修复。每条含 现象/根因/修复/验证，可复用于后续渠道联调与本插件维护。
-关联：`docs/design.md`（架构）、`docs/plan.md`（验收标准）、`docs/webui-acceptance.md`（验收记录）、QQ 实机闭环修复提交链（按序：验收修复 → 归档轮换幂等键 → updateJob 落盘 → 随机键重建 → 模型 ID 切分 → 入站不预填，详见 docs/status.md 修复索引）。
+关联：`docs/design.md`（架构）、`docs/archive/plan.md`（历史验收标准）、`docs/acceptance-log.md`（实机验收流水）、`docs/webui-acceptance.md`（验收清单）、QQ 实机闭环修复提交链（按序：验收修复 → 归档轮换幂等键 → updateJob 落盘 → 随机键重建 → 模型 ID 切分 → 入站不预填，详见 docs/status.md 修复索引）。
+编号约定：§1–§4、§6–§9 为跨渠道/流程；§5.x 为渠道与平台专项（§5 为 QQ 专项，§5.5–§5.13 为网络/端差异/微信/飞书/钉钉/Discord 等实机坑）。
 
 ---
 
@@ -68,7 +69,7 @@ export async function loadPackage<T>(name: string): Promise<T> {
 - 传输：QQ 官方 bot WebSocket（`@tencent-connect` 协议自实现），断线 RESUME 会话恢复、4004 鉴权失败停连。
 - 回复：c2c 被动回复窗口 60min / 群 5min，msg_id 每条上限 4/5 片，markdown msg_type=2 被拒（40034090）回退纯文本。
 - 入站：C2C_MESSAGE_CREATE / GROUP_AT_MESSAGE_CREATE（群 @ 天然 addressed）；msgId seen 环去重落盘重启有效。
-- 端到端验收通过记录：`docs/webui-acceptance.md` QQ 节。
+- 端到端验收通过记录：`docs/acceptance-log.md` QQ 节。
 
 ## 5.5 出站网络：双栈域名 IPv6 黑洞（WSL2 实机踩坑）
 
@@ -252,7 +253,7 @@ PASEO_HOME=$T paseo daemon stop --home $T
 
 **验证**（2026-12-05）：`daemon start` 后进程独立存活，插件安装/RPC/停止全流程通过；生产 daemon 未受影响。
 
-## 10. Discord gateway 无版本号连接收不到线程消息
+## 5.13 Discord gateway 无版本号连接收不到线程消息
 
 **现象**：Discord 频道首条 mention 可达，但线程内的消息（无论是否 mention）一律收不到；DM 与频道顶层消息正常。READY/GUILD_CREATE/CHANNEL_CREATE/heartbeat 均正常，adapter 日志里 MESSAGE_CREATE 完全缺席。
 

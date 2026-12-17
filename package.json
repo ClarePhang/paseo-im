@@ -16,8 +16,11 @@
   "scripts": {
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.client.json",
     "test": "node --test tests/*.test.ts tests/**/*.test.ts && node scripts/check-redaction.mjs && node scripts/check-docs-links.mjs",
+    "test:serial": "node --test --test-concurrency=1 tests/*.test.ts tests/**/*.test.ts && node scripts/check-redaction.mjs && node scripts/check-docs-links.mjs",
     "check:package": "node scripts/check-package.mjs",
-    "check:runtime": "node scripts/check-runtime.mjs"
+    "check:runtime": "node scripts/check-runtime.mjs",
+    "check:docs": "node scripts/check-docs.mjs",
+    "check:all": "npm run typecheck && npm test && npm run check:package && npm run check:runtime && npm run check:docs"
   },
   "dependencies": {
     "@larksuiteoapi/node-sdk": "1.73.0",
