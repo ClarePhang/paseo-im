@@ -147,3 +147,8 @@ net.setDefaultAutoSelectFamily(false);
 - 实机验证（`app.paseo.sh`，主 daemon 0.21.5）：英文宿主 13/13 通过（标题 `IM bots`、Command Center 搜索 `IM` 出现 `IM bots`、渠道英文名、状态/设置/控件英文、无中文残留；渠道行 `role=button` + `aria-label` 高 44px；飞书表单必填校验显示 2 处行内错误）；中文宿主（临时浏览器 `@paseo:app-settings.language=zh-CN`）7/7 通过（`IM 机器人`、飞书/微信等、`未接入`/`通用设置`/`保存`/`放弃修改`、无英文残留）；均无 console error。
 - 测试：串行全量 478/478 通过（新增 `tests/client-i18n.test.ts` 3 项）。
 - 未覆盖：服务端 `UserFacingError` 文案仍为中文（Phase 2 错误码化）；连接详情保存/确认流程未在真实连接上操作（主 daemon 无生产连接，避免写入数据）；手机 compact 布局待补测。
+
+## 设置页结构重组：全局设置独立为插件设置页（2026-12-17，app.paseo.sh）
+
+- 全局设置（图片限制/附件保留/忙时行为/补发等待）从 IM 主屏迁到 SDK `addSettingsScreen` 独立页（`client/settings-screen.tsx`，id `im-settings`）；IM 主屏专注渠道与连接；主屏/渠道页/连接详情/设置页内容限宽 960px 居中。
+- 实机验证（app.paseo.sh，主 daemon 0.21.5 英文宿主）：IM 主屏不再出现 Global settings；Paseo Settings → Plugins → IM 详情页出现 Global settings 区块、全部字段提示与 Save/Discard 按钮，无中文残留、无 console error（5/5 PASS）。

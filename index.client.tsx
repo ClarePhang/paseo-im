@@ -1,6 +1,7 @@
 import type { PluginClientContext, PluginSidebarItemProps } from "@getpaseo/plugin/client";
 import { SidebarRow } from "@getpaseo/plugin/client/ui";
 import { ImScreen } from "./client/screen.tsx";
+import { ImSettingsScreen } from "./client/settings-screen.tsx";
 import { imMessages, useImI18n } from "./client/i18n.ts";
 import { IM_LOGO_SVG } from "./client/logo.ts";
 
@@ -24,6 +25,12 @@ export default function contribute(client: PluginClientContext) {
       Component: (props) => <ImScreen {...props} client={client} />,
     }),
     client.addSidebarHeaderItem({ id: "im", title: imMessages.message("nav.title"), Component: ImItem }),
+    client.addSettingsScreen({
+      id: "im-settings",
+      title: imMessages.message("settings.title"),
+      icon: "Settings",
+      Component: ImSettingsScreen,
+    }),
     client.addCommandCenterItem({
       id: "im",
       title: imMessages.message("nav.commandTitle"),

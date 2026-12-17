@@ -11,7 +11,7 @@
 
 ## B. IM 屏渲染
 4. 打开 IM 屏：渠道列表 12 行（飞书/微信/钉钉/企微/企微应用/QQ/Slack/Telegram/Discord/WhatsApp/iMessage/Matrix），各显示 "未接入" 或 "n/m 在线"。
-5. 底部 "通用设置" 分区渲染数字字段与忙时行为下拉（读宿主 registerSettings）。
+5. Settings → Plugins → IM 详情页渲染插件设置页「通用设置 / Global settings」：图片限制、附件保留、忙时行为等数字/下拉字段（读宿主 registerSettings）；IM 主屏不包含该分区。
 6. 切换深色主题：文字仍用 foreground/foregroundMuted（无黑字黑底）。
 7. 窄窗口（compact）：布局回退单列，无横向溢出。
 

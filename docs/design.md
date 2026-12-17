@@ -164,13 +164,13 @@ media-inbox/                # 入站媒体临时区（TTL 清理）
 
 ## 6. Client 设计
 
-单 screen `im` + sidebar header item + Command Center item（同 paseo-telegram 三件套，id=`im`）。内容为渠道注册表驱动的通用 UI（`client/channels.ts`：每渠道 `{ id, title, icon, credentialFields[{key,label,secure,placeholder,help}], connectHint }`）：
+单 screen `im` + sidebar header item + Command Center item（id=`im`）+ 独立插件设置页（`addSettingsScreen`，id=`im-settings`）。内容为渠道注册表驱动的通用 UI（`client/channels.ts`：每渠道 `{ id, title, icon, credentialFields[{key,label,secure,placeholder,help}], connectHint }`）：
 
 - 渠道分段列表（icon+连接数+状态色）→ 点开渠道的连接列表（desktop 260px 左栏 / compact `SettingsSelect`，paseo-telegram 同款）。
 - 连接表单：credentialFields 动态渲染（`SettingsInput secureTextEntry`）→ `im.connect`。
 - 连接详情：状态条（Ready/Needs attention/Confirm owner/Choose destination/Connecting/Paused）、`RouteEditor`（default + per-convKey bindings，三层 Select）、Policy 编辑、pendingGroups 审批、Linked conversations、Save（带 revision）/Disconnect/Test。
 - QR 渠道：`im.pairing.start/poll` 轮询渲染 `qrDataUrl`（RN `Image`）+ 状态行。
-- 全局设置段：图片输入限制、忙时 queue/steer、附件 TTL。
+- 全局设置：通过 `client.addSettingsScreen` 注册独立插件设置页（`client/settings-screen.tsx`，id=`im-settings`）：图片输入限制、忙时 queue/steer、附件 TTL、结果补发等待；IM 主屏只保留渠道列表与连接。内容宽度限宽 960px 居中。
 - 数据获取：`client.rpc()` + 5s 轮询（paseo-telegram 同款，无订阅推送可用）。RN 原语、`theme.colors`、`layout.compact`，无 DOM。
 - 国际化：客户端使用宿主 SDK 的 `defineTranslations` + `useTranslation`（`client/i18n.ts`，`en` 必填 + `zh-CN`），随宿主 app 语言自动切换；screen / 侧栏 / Command Center 标题用 `PluginText`（`imMessages.message(...)`）；渠道 title/hint/字段 label/placeholder 等展示文案集中在 `client/i18n.ts`，`shared/channels.ts` 只保留服务端所需的结构与兜底中文。`tests/client-i18n.test.ts` 校验 en/zh 键与占位符对齐。服务端 `UserFacingError` 文案目前仍回落中文，后续阶段改为结构化错误码 + 客户端翻译。
 

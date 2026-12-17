@@ -80,6 +80,8 @@ Saving a new destination automatically migrates per-conversation bindings that f
 
 Image input limits (original size cap / per-image model cap / total cap / count), attachment retention, busy behavior (queue or steer), deferred re-delivery wait window.
 
+Edit them in **Settings → Plugins → IM** (contributed plugin settings screen); the IM sidebar screen is focused on channels and connections.
+
 ## Docs
 
 | Doc | Content |
