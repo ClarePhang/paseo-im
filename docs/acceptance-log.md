@@ -166,3 +166,17 @@ net.setDefaultAutoSelectFamily(false);
 - 新增设置页「语言 / Language」分区：选项 自动（跟随应用） / English / 简体中文，偏好存 `localStorage`（`paseo-im:locale`）并由 `ImI18nProvider` 注入 `useImI18n`；覆盖时用本地目录解析（`translateForLocale`），宿主贡献标题（`PluginText`）仍随宿主 app 语言。
 - 实机验证（app.paseo.sh，主 daemon 0.21.5 英文宿主，7/7 PASS）：IM 主屏 12 渠道行均渲染图标（Slack `svg=1`）；插件设置页显示语言选择；切换简体中文后设置页即时变为「语言 / 界面语言 / 通用设置」；偏好写入 `paseo-im:locale=zh-CN`；IM 主屏显示中文（飞书/未接入）；刷新后保持；无 console error。
 - 测试：`tests/client-i18n.test.ts` 新增语言覆盖解析与图标集合用例（9 项客户端相关测试通过）。
+
+## 本机安装 app.paseo.sh Web 全量自测验收（2026-12-18，Paseo 0.21.5）
+
+- 环境：主 daemon Paseo 0.21.5（`0.0.0.0:6767`，relay 开启）；目录源插件已 reload → `running / enabled`，日志 `Plugin ready`；`app.paseo.sh` HTTP 200 并自动连接本机 daemon（`serverId` 匹配）。
+- 英文宿主（无头 Chromium，临时上下文仅允许 `IM (paseo-im)`，其余 18 个插件弹窗拒绝，不写回生产配置）：
+  - 侧栏 IM 入口 + 内联 SVG logo（`svg=1`、`paseoImTile`）；IM 主屏标题/副标题；主屏不含 Global settings。
+  - 12 渠道列表与渠道图标全部渲染（含 Slack `Hash` 图标 `svg=1`）。
+  - 飞书连接表单英文渲染；返回控件 `BUTTON` 高 44px；空提交必填校验显示 2 处行内错误。
+  - Command Center 搜 `IM` 出现 `IM bots`。
+  - 插件设置页渲染 Language + Global settings + Save/Discard；语言菜单含 Auto/English/简体中文；切换简体中文即时生效并写入 `paseo-im:locale=zh-CN`；切回自动恢复英文。
+- 中文宿主上下文（`@paseo:app-settings.language=zh-CN`）：自动显示中文 UI（`IM 机器人`/`飞书`/`未接入`），无英文残留。
+- 全程英文/中文上下文均无 console error；截图存于本机临时目录（未入库）。
+- RPC 环回（只读，未新增连接）：`im.list` 12 渠道 / 0 连接；`im.choices` 返回 agents/workspaces/providers。
+- 结果：Playwright 自测 **22/22 PASS**。
