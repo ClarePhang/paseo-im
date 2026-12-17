@@ -152,3 +152,10 @@ net.setDefaultAutoSelectFamily(false);
 
 - 全局设置（图片限制/附件保留/忙时行为/补发等待）从 IM 主屏迁到 SDK `addSettingsScreen` 独立页（`client/settings-screen.tsx`，id `im-settings`）；IM 主屏专注渠道与连接；主屏/渠道页/连接详情/设置页内容限宽 960px 居中。
 - 实机验证（app.paseo.sh，主 daemon 0.21.5 英文宿主）：IM 主屏不再出现 Global settings；Paseo Settings → Plugins → IM 详情页出现 Global settings 区块、全部字段提示与 Save/Discard 按钮，无中文残留、无 console error（5/5 PASS）。
+
+## i18n Phase 2：服务端核心错误消息英文化（2026-12-17）
+
+- 实测宿主 RPC 只传递错误 message（`DaemonRpcError.userMessage = "Request failed: <msg> requestType=plugin.rpc.invoke.request code=handler_error"`，自定义字段不保留），因此采用客户端规范消息匹配 + 参数提取（`client/error-text.ts`），未知消息回落清洗后的原文，并同步剥离宿主包装噪声。
+- 覆盖核心 `UserFacingError` 30 类（`client/i18n.ts` 的 `errors.*`）：连接不存在/已停用/启动失败、配对前置条件、去向未配置、聊天/工作区不可用、修订冲突、必填字段、任务失败/待确认等；`view.lastError`、testConnection detail、列表/choices 错误统一走 `translateErrorMessage`。
+- 测试：新增 `tests/client-error-text.test.ts`（清洗、匹配、参数、英/中输出、未知回落）；串行全量 481/481 通过；typecheck 与全部守卫通过；插件 reload 后 `running / Plugin ready`。
+- 未覆盖：各渠道适配器的细分业务错误（发送失败细节、平台业务码等）仍回落原文；后续可按需扩展匹配规则或等待宿主支持结构化错误字段。

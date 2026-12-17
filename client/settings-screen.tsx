@@ -6,10 +6,7 @@ import { ScrollView, Text, View } from "react-native";
 import { imSettings, type ImSettings } from "../shared/settings.ts";
 import { useImI18n } from "./i18n.ts";
 import { PushButton } from "./controls.tsx";
-
-function errorMessage(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause);
-}
+import { rawErrorMessage } from "./error-text.ts";
 
 const NUMERIC_FIELDS = [
   {
@@ -143,7 +140,7 @@ function GlobalSettingsForm({
         });
       }
     } catch (cause) {
-      setFeedback({ tone: "error", text: t("settings.saveFailed", { error: errorMessage(cause) }) });
+      setFeedback({ tone: "error", text: t("settings.saveFailed", { error: rawErrorMessage(cause) }) });
     } finally {
       setSubmitting(false);
     }

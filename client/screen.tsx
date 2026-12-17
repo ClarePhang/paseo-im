@@ -22,15 +22,12 @@ import { RouteEditor, PolicyEditor } from "./route-editor.tsx";
 import { statusText, STATUS_KEYS } from "./status.ts";
 import { channelCopy, useImI18n, type ImTranslate } from "./i18n.ts";
 import { PushButton } from "./controls.tsx";
+import { localizedError, rawErrorMessage, translateErrorMessage } from "./error-text.ts";
 
 const pollMs = 5_000;
 
 interface ListResult {
   channels: { channel: string; connections: ConnectionView[] }[];
-}
-
-function errorMessage(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause);
 }
 
 function stableStringify(value: unknown): string {
@@ -58,7 +55,7 @@ function useConnectionList(client: Pick<PluginClientContext, "rpc">, refreshToke
         const next = await client.rpc(listRpc, {});
         if (alive) setState({ result: next, error: null, loaded: true });
       } catch (cause) {
-        if (alive) setState((prev) => ({ result: prev.result, error: errorMessage(cause), loaded: true }));
+        if (alive) setState((prev) => ({ result: prev.result, error: rawErrorMessage(cause), loaded: true }));
       }
     };
     void load();
@@ -232,7 +229,7 @@ function ConnectForm({
       setPairStatus({ status: "pending" });
     } catch (cause) {
       setPairStatus(null);
-      setError(errorMessage(cause));
+      setError(localizedError(t, cause));
     }
   };
 
@@ -252,7 +249,7 @@ function ConnectForm({
           setPairAttempt(null);
         }
       } catch (cause) {
-        if (alive) setError(errorMessage(cause));
+        if (alive) setError(localizedError(t, cause));
         setPairAttempt(null);
       }
     };
@@ -284,7 +281,7 @@ function ConnectForm({
       });
       onDone(result.id);
     } catch (cause) {
-      setError(errorMessage(cause));
+      setError(localizedError(t, cause));
     } finally {
       setBusy(false);
     }
@@ -404,7 +401,7 @@ function PairingPanel({
       setAttemptId(result.attemptId);
     } catch (cause) {
       setStatus(null);
-      setError(errorMessage(cause));
+      setError(localizedError(t, cause));
     }
   };
 
@@ -422,7 +419,7 @@ function PairingPanel({
           if (result.status === "ok") onRefresh();
         }
       } catch (cause) {
-        if (alive) setError(errorMessage(cause));
+        if (alive) setError(localizedError(t, cause));
         setAttemptId(null);
       }
     };
@@ -557,7 +554,7 @@ function ConnectionDetail({
       setFeedback({ tone: "ok", text: t("detail.saved") });
       onRefresh();
     } catch (cause) {
-      setFeedback({ tone: "error", text: errorMessage(cause) });
+      setFeedback({ tone: "error", text: localizedError(t, cause) });
     } finally {
       setBusyAction(null);
     }
@@ -571,7 +568,7 @@ function ConnectionDetail({
       onRefresh();
       onBack();
     } catch (cause) {
-      setFeedback({ tone: "error", text: errorMessage(cause) });
+      setFeedback({ tone: "error", text: localizedError(t, cause) });
     } finally {
       setBusyAction(null);
     }
@@ -585,10 +582,15 @@ function ConnectionDetail({
       setFeedback(
         result.ok
           ? { tone: "ok", text: t("detail.testPassed") }
-          : { tone: "error", text: t("detail.testFailed", { detail: result.detail ?? t("common.unknownReason") }) },
+          : {
+              tone: "error",
+              text: t("detail.testFailed", {
+                detail: result.detail ? translateErrorMessage(t, result.detail) : t("common.unknownReason"),
+              }),
+            },
       );
     } catch (cause) {
-      setFeedback({ tone: "error", text: errorMessage(cause) });
+      setFeedback({ tone: "error", text: localizedError(t, cause) });
     } finally {
       setBusyAction(null);
     }
@@ -605,7 +607,7 @@ function ConnectionDetail({
         tone: "error",
         text: t("common.actionFailed", {
           action: approve ? t("common.approve") : t("common.reject"),
-          error: errorMessage(cause),
+          error: localizedError(t, cause),
         }),
       });
     } finally {
@@ -622,7 +624,7 @@ function ConnectionDetail({
     } catch (cause) {
       setFeedback({
         tone: "error",
-        text: t("common.actionFailed", { action: t("common.remove"), error: errorMessage(cause) }),
+        text: t("common.actionFailed", { action: t("common.remove"), error: localizedError(t, cause) }),
       });
     } finally {
       setBusyAction(null);
@@ -670,7 +672,7 @@ function ConnectionDetail({
         </View>
         {view.lastError ? (
           <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.statusDanger }}>
-            {view.lastError}
+            {translateErrorMessage(t, view.lastError)}
           </Text>
         ) : null}
 
@@ -720,7 +722,7 @@ function ConnectionDetail({
             {choicesError ? (
               <View style={{ gap: 8, paddingVertical: 8 }}>
                 <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.statusDanger }}>
-                  {t("channel.choicesError", { error: choicesError })}
+                  {t("channel.choicesError", { error: translateErrorMessage(t, choicesError) })}
                 </Text>
                 <View style={{ flexDirection: "row" }}>
                   <PushButton theme={theme} label={t("common.retry")} onPress={onRetryChoices} />
@@ -892,7 +894,7 @@ export function ImScreen({ theme, layout, client }: PluginScreenProps & { client
     void client
       .rpc(choicesRpc, {})
       .then(setChoices)
-      .catch((cause) => setChoicesError(errorMessage(cause)));
+      .catch((cause) => setChoicesError(rawErrorMessage(cause)));
   };
 
   useEffect(() => {
@@ -957,7 +959,7 @@ export function ImScreen({ theme, layout, client }: PluginScreenProps & { client
         {list.error ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.statusDanger, flexShrink: 1 }}>
-              {t("channel.listError", { error: list.error })}
+              {t("channel.listError", { error: translateErrorMessage(t, list.error) })}
             </Text>
             <PushButton theme={theme} label={t("common.retry")} onPress={refresh} />
           </View>
@@ -1003,7 +1005,7 @@ export function ImScreen({ theme, layout, client }: PluginScreenProps & { client
       {list.error ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.statusDanger, flexShrink: 1 }}>
-            {t("channel.listError", { error: list.error })}
+            {t("channel.listError", { error: translateErrorMessage(t, list.error) })}
           </Text>
           <PushButton theme={theme} label={t("common.retry")} onPress={refresh} />
         </View>
