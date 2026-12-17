@@ -686,6 +686,31 @@ test("start 连接失败走 onError 并按退避重连直到成功", async (t) =
   assert.equal(harness.dw.state.connectCalls, attemptsAtSuccess);
 });
 
+test("退避等待期间 stop 不产生未处理拒绝", async (t) => {
+  const harness = await makeHarness({ backoffMs: [10_000] });
+  t.after(cleanup(harness.dataDir, harness.mediaDir));
+  harness.dw.fail.connectError = new Error("gateway down");
+  const unhandled: unknown[] = [];
+  const onUnhandled = (reason: unknown) => {
+    unhandled.push(reason);
+  };
+  process.on("unhandledRejection", onUnhandled);
+  t.after(() => {
+    process.off("unhandledRejection", onUnhandled);
+    return harness.adapter.stop();
+  });
+
+  await harness.adapter.start();
+  await waitFor(() => harness.dw.state.connectCalls >= 2);
+  await delay(20); // 退避 sleep 已被挂起
+  assert.ok(harness.errors.some((error) => error.message === "gateway down"));
+  const callsAtStop = harness.dw.state.connectCalls;
+  await harness.adapter.stop();
+  await delay(30);
+  assert.equal(harness.dw.state.connectCalls, callsAtStop);
+  assert.deepEqual(unhandled, []);
+});
+
 test("掉线由监视器重连，stop 清理 socket 与定时器", async (t) => {
   const harness = await makeHarness();
   t.after(cleanup(harness.dataDir, harness.mediaDir));

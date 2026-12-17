@@ -510,7 +510,7 @@ export class DingtalkAdapter implements ChannelAdapter {
     } catch (error) {
       // 瞬时错误交给后台退避重连，不阻塞管理器启动。
       this.ctx.onError(asError(error));
-      void this.ensureConnected();
+      this.kickEnsureConnected();
     }
     this.monitor = setInterval(() => void this.monitorTick(), this.deps.monitorIntervalMs ?? MONITOR_INTERVAL_MS);
     this.monitor.unref?.();
@@ -775,7 +775,14 @@ export class DingtalkAdapter implements ChannelAdapter {
     if (this.stopped || this.internal.signal.aborted || this.ensureRunning) return;
     const dw = this.dw;
     if (!dw || streamOpen(dw)) return;
-    void this.ensureConnected();
+    this.kickEnsureConnected();
+  }
+
+  /** Fire the reconnect loop without letting a rejection escape the timer or start(). */
+  private kickEnsureConnected(): void {
+    void this.ensureConnected().catch((error) => {
+      if (!this.internal.signal.aborted) this.ctx.onError(asError(error));
+    });
   }
 
   private async ensureConnected(): Promise<void> {
@@ -798,7 +805,12 @@ export class DingtalkAdapter implements ChannelAdapter {
           const delays = this.deps.backoffMs ?? BACKOFF_MS;
           const delay = delays[this.backoffIndex] ?? delays[delays.length - 1] ?? 30_000;
           this.backoffIndex += 1;
-          await sleep(delay, this.internal.signal);
+          try {
+            await sleep(delay, this.internal.signal);
+          } catch {
+            // stop() aborted during backoff: the connection is being removed, end quietly.
+            return;
+          }
         }
       }
     } finally {

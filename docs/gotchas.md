@@ -150,6 +150,16 @@ net.setDefaultAutoSelectFamily(false);
 
 **验证**：Paseo 0.21.3 实机飞书私聊验证进度卡片显示 `⏳ 正在处理…`，运行中每 8 秒原地刷新计时（如 `⏳ 24s`），完成后同一张卡片原地更新为最终回复并按 Markdown 渲染。
 
+## 5.12 钉钉退避重连期间 stop/删连接导致未处理拒绝（插件进程退出）
+
+**现象**：钉钉连接首次连接失败或断线进入退避重连后，在退避等待期间删除连接（或停用/重载）：IM 侧栏消失，宿主报 `Plugin process exited: paseo-im`，同插件其他连接一起中断。
+
+**根因**：`start()`/`monitorTick()` 以 `void this.ensureConnected()` 启动重连循环；`ensureConnected()` 的 catch 里 `await sleep(delay, this.internal.signal)`，`stop()` 调 `this.internal.abort(...)` 后 `sleep` reject（`server/files.ts`），该拒绝从无 catch 的后台 promise 逃逸为 unhandledRejection，Node 默认直接终止插件进程。
+
+**修复**：`ensureConnected()` 的退避 `sleep` 加 `try/catch`，abort 时安静 return；`start()`/`monitorTick()` 改经 `kickEnsureConnected()` 统一 `.catch` 兜底（仅非 abort 才走 `ctx.onError`）。回归测试 `tests/channels/dingtalk.test.ts`「退避等待期间 stop 不产生未处理拒绝」。
+
+**验证**：回归测试在修复前代码稳定失败（28/29，unhandledRejection 被捕获），修复后 `tests/channels/dingtalk.test.ts` 29/29 通过，`npm run typecheck` 通过。
+
 ## 6. 调试工作法（本次沉淀的流程）
 
 1. **失败详情优先**：deliver catch 同时打 `error.stack ?? message`（原始）与 `userMessage(error)`（用户文案）两行——原始行给定位，文案行给回显核对。
