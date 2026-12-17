@@ -231,8 +231,13 @@ export class DiscordAdapter implements ChannelAdapter {
     if (url === "") {
       throw new UserFacingError("Discord 未返回可用的 Gateway 地址，请稍后重试或检查 Discord 服务状态。");
     }
-    const versioned = url.includes("?") ? url : `${url}/?v=10&encoding=json`;
-    await this.connect(versioned);
+    const versioned = new URL(url);
+    // Unversioned gateway URLs are treated as a legacy version where thread
+    // messages are never dispatched; force v10/json regardless of trailing
+    // slash or any pre-existing query parameters.
+    versioned.searchParams.set("v", "10");
+    versioned.searchParams.set("encoding", "json");
+    await this.connect(versioned.toString());
   }
 
   private async connect(url: string): Promise<void> {
@@ -280,7 +285,6 @@ export class DiscordAdapter implements ChannelAdapter {
         }
         return;
       }
-      if (packet.op === 0 && packet.t !== 'READY' && packet.t !== 'GUILD_CREATE') this.ctx.log('info', `[debug] dispatch t=${String(packet.t)}`);
       if (packet.op === 11) {
         this.heartbeatAcked = true;
         return;
@@ -327,8 +331,6 @@ export class DiscordAdapter implements ChannelAdapter {
         return;
       }
       if (packet.t === "MESSAGE_CREATE") {
-        const dbg = packet.d as { id?: unknown; channel_id?: unknown; guild_id?: unknown; author?: { bot?: unknown; id?: unknown } };
-        this.ctx.log("info", `[debug] MESSAGE_CREATE id=${String(dbg?.id)} ch=${String(dbg?.channel_id)} guild=${dbg?.guild_id ? "yes" : "no"} bot=${String(dbg?.author?.bot)}`);
         void this.handleMessage(packet.d).catch((error) => {
           this.ctx.log("error", `Discord 消息处理失败：${describeError(error)}`);
         });

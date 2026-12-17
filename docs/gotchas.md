@@ -251,3 +251,13 @@ PASEO_HOME=$T paseo daemon stop --home $T
 ```
 
 **验证**（2026-12-05）：`daemon start` 后进程独立存活，插件安装/RPC/停止全流程通过；生产 daemon 未受影响。
+
+## 10. Discord gateway 无版本号连接收不到线程消息
+
+**现象**：Discord 频道首条 mention 可达，但线程内的消息（无论是否 mention）一律收不到；DM 与频道顶层消息正常。READY/GUILD_CREATE/CHANNEL_CREATE/heartbeat 均正常，adapter 日志里 MESSAGE_CREATE 完全缺席。
+
+**根因**：`/gateway/bot` 返回的 URL 本身**不带版本参数**，直接连接会被 Discord 按旧版本（线程概念诞生前，v6 时代）对待——线程内的 MESSAGE_CREATE 不下发。DM 与顶层频道消息在所有版本都下发，因此恰好形成"只有线程消息缺失"的假象。重连、intents、bot 权限全部无关（已逐一排除）。
+
+**修复**：连接前强制 `searchParams.set("v","10") + set("encoding","json")`（`new URL()` 归一化，覆盖尾斜杠与既有 query 变体）。
+
+**验证**：对照实验——同 token 同 intents，裸 websocket 带 `?v=10&encoding=json` 连接能收到同一线程的 MESSAGE_CREATE；修复后插件 reload 于 09:49:58 首次在线程内收到 MESSAGE_CREATE（bot 自发 probe 消息，正常走完 bot 过滤）。回归用例：tests/channels/discord.test.ts「未版本化的 gateway URL 强制附加 v=10&encoding=json」「尾斜杠与既有 query 归一化」。
