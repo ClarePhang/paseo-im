@@ -1,4 +1,5 @@
 import { defineTranslations, useTranslation } from "@getpaseo/plugin/client";
+import { createContext, useContext } from "react";
 import type { ChannelId } from "../shared/model.ts";
 
 /**
@@ -149,6 +150,14 @@ const en = {
     operators: "User list",
     operatorsHint: "Comma-separated user IDs; used when \"Listed users only\" is selected for direct messages or groups.",
     operatorsPlaceholder: "e.g. 10086, ou_abc123, @user:example.org",
+  },
+  language: {
+    title: "Language",
+    label: "Interface language",
+    hint: "Auto follows the Paseo app language. This preference is stored on this device.",
+    auto: "Auto (follow app)",
+    en: "English",
+    zh: "简体中文",
   },
   settings: {
     title: "Global settings",
@@ -450,6 +459,14 @@ const zh: Resource = {
     operatorsHint: "逗号分隔的用户 ID；私聊/群聊选中“名单用户”时生效",
     operatorsPlaceholder: "如 10086, ou_abc123, @user:example.org",
   },
+  language: {
+    title: "语言",
+    label: "界面语言",
+    hint: "自动跟随 Paseo 应用语言；此偏好仅保存在本设备。",
+    auto: "自动（跟随应用）",
+    en: "English",
+    zh: "简体中文",
+  },
   settings: {
     title: "通用设置",
     loading: "设置加载中…",
@@ -636,8 +653,39 @@ export function channelCopy(locale: string, id: ChannelId): ChannelCopy {
   return catalog.channels[CHANNEL_RESOURCE_KEY[id]];
 }
 
+export type LocalePreference = "auto" | "en" | "zh-CN";
+
+/** Selected plugin UI language ("auto" follows the host app locale). */
+export const LocalePreferenceContext = createContext<LocalePreference>("auto");
+
+function lookupCatalog(locale: string, key: string): string | undefined {
+  const catalog = /^zh/i.test(locale) ? zh : en;
+  let current: unknown = catalog;
+  for (const part of key.split(".")) {
+    if (!current || typeof current !== "object") return undefined;
+    current = (current as Record<string, unknown>)[part];
+  }
+  return typeof current === "string" ? current : undefined;
+}
+
+/** Resolve and interpolate a message for an explicit locale (used by the local override). */
+export function translateForLocale(locale: string, key: string, params?: Record<string, unknown>): string {
+  const template = lookupCatalog(locale, key);
+  if (template === undefined) return key;
+  if (!params) return template;
+  return template.replace(/\{\{\s*([^},\s]+)(?:[^}]*)\}\}/g, (match, name: string) =>
+    params[name] === undefined ? match : String(params[name]),
+  );
+}
+
 export function useImI18n() {
-  return useTranslation(imMessages);
+  const host = useTranslation(imMessages);
+  const preference = useContext(LocalePreferenceContext);
+  if (preference === "auto") return host;
+  const locale = preference;
+  const t = ((key: string, ...args: unknown[]) =>
+    translateForLocale(locale, key, args[0] as Record<string, unknown> | undefined)) as typeof host.t;
+  return { locale, t };
 }
 
 export type ImTranslate = ReturnType<typeof useImI18n>["t"];

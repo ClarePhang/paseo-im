@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CHANNEL_LIST } from "../shared/channels.ts";
 import type { Connection } from "../shared/config.ts";
-import { channelCopy, imMessages } from "../client/i18n.ts";
+import { channelCopy, imMessages, translateForLocale } from "../client/i18n.ts";
 import { STATUS_KEYS, statusText } from "../client/status.ts";
 
 function flatten(value: unknown, prefix = "", out = new Map<string, string>()): Map<string, string> {
@@ -88,4 +88,33 @@ test("statusText 返回可翻译状态码与 tone", () => {
   for (const key of Object.values(STATUS_KEYS)) {
     assert.ok(enKeys.has(key), `missing status key in catalog: ${key}`);
   }
+});
+
+test("语言覆盖解析：显式 locale 与占位符插值", () => {
+  assert.equal(translateForLocale("zh-CN", "language.title"), "语言");
+  assert.equal(translateForLocale("en-US", "language.title"), "Language");
+  assert.equal(translateForLocale("zh-CN", "settings.outOfRange", { min: 1, max: 5 }), "需在 1 到 5 之间。");
+  assert.equal(translateForLocale("en", "missing.key"), "missing.key");
+});
+
+test("渠道图标均为宿主可解析的 Lucide 名称", () => {
+  // Paseo 0.21.5 的 Lucide 图标集中不存在品牌图标 "Slack"；此集合为当前宿主可用的渠道图标名。
+  const hostIcons = new Set([
+    "Send",
+    "Hash",
+    "Gamepad2",
+    "Bird",
+    "Bolt",
+    "MessageSquare",
+    "Briefcase",
+    "Building2",
+    "Phone",
+    "MessageCircle",
+    "Smartphone",
+    "Network",
+  ]);
+  for (const spec of CHANNEL_LIST) {
+    assert.ok(hostIcons.has(spec.icon), `${spec.id} icon not in host Lucide set: ${spec.icon}`);
+  }
+  assert.equal(CHANNEL_LIST.find((spec) => spec.id === "slack")?.icon, "Hash");
 });

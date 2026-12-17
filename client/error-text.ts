@@ -89,7 +89,7 @@ export function translateErrorMessage(t: ImTranslate, message: string): string {
   const cleaned = cleanErrorMessage(message);
   const matched = matchServerError(cleaned);
   if (!matched) return cleaned;
-  const tr = t as unknown as (key: ServerErrorKey, options?: Record<string, string | number>) => string;
+  const tr = t as unknown as (key: string, options?: Record<string, string | number>) => string;
   const key = `errors.${matched.key}`;
   if (!matched.params) return tr(key);
   const params = { ...matched.params };

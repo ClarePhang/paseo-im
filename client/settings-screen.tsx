@@ -4,7 +4,8 @@ import { SettingsCard, SettingsInput, SettingsSection, SettingsSelect } from "@g
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { imSettings, type ImSettings } from "../shared/settings.ts";
-import { useImI18n } from "./i18n.ts";
+import { useImI18n, type LocalePreference } from "./i18n.ts";
+import { useLocalePreference } from "./locale-preference.ts";
 import { PushButton } from "./controls.tsx";
 import { rawErrorMessage } from "./error-text.ts";
 
@@ -237,12 +238,35 @@ function GlobalSettingsSection({ theme }: { theme: PluginSurfaceProps["theme"] }
   );
 }
 
+function LanguageSection({ theme }: { theme: PluginSurfaceProps["theme"] }) {
+  const { t } = useImI18n();
+  const [preference, setPreference] = useLocalePreference();
+  return (
+    <SettingsSection title={t("language.title")}>
+      <SettingsCard>
+        <SettingsSelect
+          label={t("language.label")}
+          hint={t("language.hint")}
+          value={preference}
+          options={[
+            { value: "auto", label: t("language.auto") },
+            { value: "en", label: t("language.en") },
+            { value: "zh-CN", label: t("language.zh") },
+          ]}
+          onValueChange={(value) => setPreference(value as LocalePreference)}
+        />
+      </SettingsCard>
+    </SettingsSection>
+  );
+}
+
 export function ImSettingsScreen({ theme, layout }: PluginSurfaceProps) {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: theme.colors.surface0 }}
       contentContainerStyle={{ padding: layout.compact ? 12 : 20, gap: 12, width: "100%", maxWidth: 960, alignSelf: "center" }}
     >
+      <LanguageSection theme={theme} />
       <GlobalSettingsSection theme={theme} />
     </ScrollView>
   );

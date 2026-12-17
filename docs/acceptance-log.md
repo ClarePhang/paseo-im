@@ -159,3 +159,10 @@ net.setDefaultAutoSelectFamily(false);
 - 覆盖核心 `UserFacingError` 30 类（`client/i18n.ts` 的 `errors.*`）：连接不存在/已停用/启动失败、配对前置条件、去向未配置、聊天/工作区不可用、修订冲突、必填字段、任务失败/待确认等；`view.lastError`、testConnection detail、列表/choices 错误统一走 `translateErrorMessage`。
 - 测试：新增 `tests/client-error-text.test.ts`（清洗、匹配、参数、英/中输出、未知回落）；串行全量 481/481 通过；typecheck 与全部守卫通过；插件 reload 后 `running / Plugin ready`。
 - 未覆盖：各渠道适配器的细分业务错误（发送失败细节、平台业务码等）仍回落原文；后续可按需扩展匹配规则或等待宿主支持结构化错误字段。
+
+## 渠道图标修复 + 设置页语言选择（2026-12-17，Paseo 0.21.5 + app.paseo.sh）
+
+- 问题：Slack 渠道行图标缺失。根因：Paseo 0.21.5 宿主 Lucide 图标集不含品牌图标名 `Slack`（`docs/gotchas.md` 未见同类记录）。修复：`shared/channels.ts` 中 slack 图标改为宿主可解析的 `Hash`；新增单测校验全部渠道图标名在宿主可用集合内。
+- 新增设置页「语言 / Language」分区：选项 自动（跟随应用） / English / 简体中文，偏好存 `localStorage`（`paseo-im:locale`）并由 `ImI18nProvider` 注入 `useImI18n`；覆盖时用本地目录解析（`translateForLocale`），宿主贡献标题（`PluginText`）仍随宿主 app 语言。
+- 实机验证（app.paseo.sh，主 daemon 0.21.5 英文宿主，7/7 PASS）：IM 主屏 12 渠道行均渲染图标（Slack `svg=1`）；插件设置页显示语言选择；切换简体中文后设置页即时变为「语言 / 界面语言 / 通用设置」；偏好写入 `paseo-im:locale=zh-CN`；IM 主屏显示中文（飞书/未接入）；刷新后保持；无 console error。
+- 测试：`tests/client-i18n.test.ts` 新增语言覆盖解析与图标集合用例（9 项客户端相关测试通过）。

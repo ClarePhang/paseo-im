@@ -65,7 +65,7 @@ export const CHANNEL_SPECS: Record<ChannelId, ChannelSpec> = {
   slack: spec(
     "slack",
     "Slack",
-    "Slack",
+    "Hash",
     "使用预置 App Manifest 创建应用并开启 Socket Mode，然后填写 Bot Token 与 App Token。",
     [
       {
