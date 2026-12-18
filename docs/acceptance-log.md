@@ -145,7 +145,7 @@ net.setDefaultAutoSelectFamily(false);
 - 设置页 P0：连接详情改为底部固定「保存/放弃」栏 + 未保存离开确认 + 删除/移出二次确认；测试/审批/移出错误进入可见反馈区（含 live region）；列表/choices 补加载/错误/重试态；渠道接入必填校验为字段行内错误；通用设置改本地草稿 + 范围/整数校验 + 显式保存 + 保存成功/失败反馈；渠道行使用渠道图标、可访问 button/aria-label（实测高 44px）；返回控件高 44px；配对二维码带无障碍标签；配对状态枚举本地化。
 - 客户端双语：`client/i18n.ts`（SDK `defineTranslations`，`en` + `zh-CN`）；侧栏/屏幕/Command Center 标题用 `PluginText`；`screen.tsx` / `route-editor.tsx` 文案全部走 `t()`；跟随宿主 app 语言切换。
 - 实机验证（`app.paseo.sh`，主 daemon 0.21.5）：英文宿主 13/13 通过（标题 `IM bots`、Command Center 搜索 `IM` 出现 `IM bots`、渠道英文名、状态/设置/控件英文、无中文残留；渠道行 `role=button` + `aria-label` 高 44px；飞书表单必填校验显示 2 处行内错误）；中文宿主（临时浏览器 `@paseo:app-settings.language=zh-CN`）7/7 通过（`IM 机器人`、飞书/微信等、`未接入`/`通用设置`/`保存`/`放弃修改`、无英文残留）；均无 console error。
-- 测试：串行全量 478/478 通过（新增 `tests/client-i18n.test.ts` 3 项）。
+- 测试：串行全量测试通过（新增 `tests/client-i18n.test.ts`）。
 - 未覆盖：服务端 `UserFacingError` 文案仍为中文（Phase 2 错误码化）；连接详情保存/确认流程未在真实连接上操作（主 daemon 无生产连接，避免写入数据）；手机 compact 布局待补测。
 
 ## 设置页结构重组：全局设置独立为插件设置页（2026-12-17，app.paseo.sh）
@@ -157,7 +157,7 @@ net.setDefaultAutoSelectFamily(false);
 
 - 实测宿主 RPC 只传递错误 message（`DaemonRpcError.userMessage = "Request failed: <msg> requestType=plugin.rpc.invoke.request code=handler_error"`，自定义字段不保留），因此采用客户端规范消息匹配 + 参数提取（`client/error-text.ts`），未知消息回落清洗后的原文，并同步剥离宿主包装噪声。
 - 覆盖核心 `UserFacingError` 30 类（`client/i18n.ts` 的 `errors.*`）：连接不存在/已停用/启动失败、配对前置条件、去向未配置、聊天/工作区不可用、修订冲突、必填字段、任务失败/待确认等；`view.lastError`、testConnection detail、列表/choices 错误统一走 `translateErrorMessage`。
-- 测试：新增 `tests/client-error-text.test.ts`（清洗、匹配、参数、英/中输出、未知回落）；串行全量 481/481 通过；typecheck 与全部守卫通过；插件 reload 后 `running / Plugin ready`。
+- 测试：新增 `tests/client-error-text.test.ts`（清洗、匹配、参数、英/中输出、未知回落）；串行全量测试通过；typecheck 与全部守卫通过；插件 reload 后 `running / Plugin ready`。
 - 未覆盖：各渠道适配器的细分业务错误（发送失败细节、平台业务码等）仍回落原文；后续可按需扩展匹配规则或等待宿主支持结构化错误字段。
 
 ## 渠道图标修复 + 设置页语言选择（2026-12-17，Paseo 0.21.5 + app.paseo.sh）
@@ -165,7 +165,7 @@ net.setDefaultAutoSelectFamily(false);
 - 问题：Slack 渠道行图标缺失。根因：Paseo 0.21.5 宿主 Lucide 图标集不含品牌图标名 `Slack`（`docs/gotchas.md` 未见同类记录）。修复：`shared/channels.ts` 中 slack 图标改为宿主可解析的 `Hash`；新增单测校验全部渠道图标名在宿主可用集合内。
 - 新增设置页「语言 / Language」分区：选项 自动（跟随应用） / English / 简体中文，偏好存 `localStorage`（`paseo-im:locale`）并由 `ImI18nProvider` 注入 `useImI18n`；覆盖时用本地目录解析（`translateForLocale`），宿主贡献标题（`PluginText`）仍随宿主 app 语言。
 - 实机验证（app.paseo.sh，主 daemon 0.21.5 英文宿主，7/7 PASS）：IM 主屏 12 渠道行均渲染图标（Slack `svg=1`）；插件设置页显示语言选择；切换简体中文后设置页即时变为「语言 / 界面语言 / 通用设置」；偏好写入 `paseo-im:locale=zh-CN`；IM 主屏显示中文（飞书/未接入）；刷新后保持；无 console error。
-- 测试：`tests/client-i18n.test.ts` 新增语言覆盖解析与图标集合用例（9 项客户端相关测试通过）。
+- 测试：`tests/client-i18n.test.ts` 新增语言覆盖解析与图标集合用例（客户端相关测试通过）。
 
 ## 本机安装 app.paseo.sh Web 全量自测验收（2026-12-18，Paseo 0.21.5）
 
@@ -189,7 +189,7 @@ net.setDefaultAutoSelectFamily(false);
 - 实机验证（app.paseo.sh，主 daemon 0.21.5，Playwright 18/18 PASS）：
   - 英文宿主：主屏空状态摘要 + Plugin settings 入口；12 渠道行图标/高度 44px/hover/focus；设置页出现 `Bot settings` / `Language` 双 tab；分组与 sticky Save/Discard（首屏 saveBottom=890 < vh 900）可见；文案清理生效；Language tab 切换简体中文立即生效并写入 `paseo-im:locale=zh-CN` 本地偏好；切回 Bot settings 显示中文分组与文案；无 console error。
   - 中文宿主：主屏中文摘要与「插件设置」入口；tab 标题翻译为「机器人设置」「语言」；中文分组正常；无 console error。
-- 测试与守卫：typecheck、串行全量 483/483、check:package、check:runtime、check:docs、脱敏/文档链接守卫全部通过；插件 reload 后 `running / Plugin ready`。
+- 测试与守卫：typecheck、串行全量测试、check:package、check:runtime、check:docs、脱敏/文档链接守卫全部通过；插件 reload 后 `running / Plugin ready`。
 
 ## 双语切换底部操作栏位置修复（2026-12-18，app.paseo.sh）
 
@@ -220,3 +220,12 @@ net.setDefaultAutoSelectFamily(false);
   - `client/locale-preference.ts` 导出 `parseLocalePreference`/存储读写 helper，`tests/client-locale.test.ts` 覆盖非法值、storage 抛错 fallback 与写入；
   - `tests/client-state.test.ts` 补 settings validation/dirty 与 schema parity。
 - 验证：typecheck、串行全量测试通过，check:package / check:runtime / check:docs / 脱敏 / 文档链接守卫通过；插件 reload 后 `running / Plugin ready`；app.paseo.sh 冒烟 8/8 PASS（主屏摘要/入口、Bot settings 分组、行内校验、Unsaved、Discard 重置、Language tab、无 console error）。
+
+## 审查修复 P3：低优先级交互与文档清理（2026-12-18）
+
+- L1 连接详情旧反馈：`client/screen.tsx` 在名称/开关/去向/策略/范围编辑时清空旧 `feedback`，避免继续编辑仍显示「Saved」。
+- L2 设置草稿保持：新增 `client/settings-draft-store.ts`，Bot settings 在本地有 dirty 草稿或冲突时把 `base/drafts/busyMode/conflict` 保存在模块内存；切换 Language tab 或离开/返回插件设置页后草稿恢复（初始值取草稿），保存/放弃/重载清除草稿。
+- L3 README（中/英）明确语言偏好只对插件渲染内容立即生效，宿主渲染标题仍跟随 Paseo 应用语言。
+- L4 `docs/design.md` / `docs/webui-acceptance.md` 将 Command Center `im-settings` 项标记为 host-limited（Paseo 0.21.5 不展示插件 Command Center 项），已验证入口为侧栏与主屏 Plugin settings。
+- L5 `docs/acceptance-log.md` 去掉 478/481/483 套件级用例数，改为定性「串行全量测试通过」。
+- 验证（app.paseo.sh 冒烟 6/6 PASS）：编辑 Bot settings 显示 Unsaved changes；切到 Language tab 再返回草稿 `31` 与未保存状态保留；离开设置页重新进入仍保留；Discard 重置为 `30` 并清除草稿；行内校验正常；无 console error。

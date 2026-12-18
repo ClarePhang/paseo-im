@@ -80,7 +80,7 @@ Saving a new destination automatically migrates per-conversation bindings that f
 
 Image input limits (original size cap / per-image model cap / total cap / count), attachment retention, busy behavior (queue or steer), delayed re-delivery wait window.
 
-Edit them in **Settings → Plugins → IM** (tabs **Bot settings** / **Language**), or open the same settings with the **Plugin settings** button on the IM sidebar screen. The sidebar screen is focused on channels and connections; Language is a per-device preference (Auto / English / 简体中文) that applies immediately.
+Edit them in **Settings → Plugins → IM** (tabs **Bot settings** / **Language**), or open the same settings with the **Plugin settings** button on the IM sidebar screen. The sidebar screen is focused on channels and connections; Language is a per-device preference (Auto / English / 简体中文) that applies immediately to plugin-rendered content; host-rendered title labels still follow the Paseo app language.
 
 ## Docs
 

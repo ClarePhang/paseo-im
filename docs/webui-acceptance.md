@@ -7,7 +7,7 @@
 ## A. 插件加载与入口
 1. 侧栏出现 **IM** 条目（使用内联 SVG logo，与 manifest `assets/icon.png` 同款）。
 2. Settings → Plugins → paseo-im 状态 enabled、无 incompatible 提示（client bundle 编译成功才会如此）。
-3. ⌘K/Ctrl+K Command Center 搜 "IM 机器人" 可见并跳转，展示同款 logo。
+3. ⌘K/Ctrl+K Command Center：Paseo 0.21.5 宿主未展示插件 Command Center 项（注册保留，host-limited）；可用入口为侧栏 IM 与主屏 Plugin settings 按钮，待宿主支持后再验证搜索项。
 
 ## B. IM 屏渲染
 4. 打开 IM 屏：标题行含 **插件设置 / Plugin settings** 入口；副标题显示空状态提示或 "n 个连接，覆盖 m 个渠道"；渠道列表 12 行（飞书/微信/钉钉/企微/企微应用/QQ/Slack/Telegram/Discord/WhatsApp/iMessage/Matrix），每行含渠道图标与 hover/focus 反馈，各显示 "未接入" 或 "n/m 在线"。

@@ -8,6 +8,7 @@ import { useImI18n, type LocalePreference } from "./i18n.ts";
 import { useLocalePreference } from "./locale-preference.ts";
 import { PushButton } from "./controls.tsx";
 import { rawErrorMessage, translateErrorMessage } from "./error-text.ts";
+import { clearSettingsFormDraft, readSettingsFormDraft, writeSettingsFormDraft } from "./settings-draft-store.ts";
 import {
   NUMERIC_FIELDS,
   applySettingsDraft,
@@ -52,13 +53,18 @@ function GlobalSettingsForm({
   const { t } = useImI18n();
   const draftsFrom = (source: ImSettings) =>
     Object.fromEntries(NUMERIC_FIELDS.map((field) => [field.key, String(source[field.key])])) as Record<NumericKey, string>;
-  const [base, setBase] = useState<{ values: ImSettings; revision: string }>(() => ({ values, revision }));
-  const [drafts, setDrafts] = useState<Record<NumericKey, string>>(() => draftsFrom(values));
-  const [busyMode, setBusyMode] = useState<"queue" | "steer">(values.busyMode);
+  const storedDraft = readSettingsFormDraft();
+  const [base, setBase] = useState<{ values: ImSettings; revision: string }>(
+    () => storedDraft?.base ?? { values, revision },
+  );
+  const [drafts, setDrafts] = useState<Record<NumericKey, string>>(
+    () => storedDraft?.drafts ?? draftsFrom(values),
+  );
+  const [busyMode, setBusyMode] = useState<"queue" | "steer">(storedDraft?.busyMode ?? values.busyMode);
   const [outcome, setOutcome] = useState<SettingsOutcome>(null);
   const [submitting, setSubmitting] = useState(false);
   const [resetKey, setResetKey] = useState(0);
-  const [conflict, setConflict] = useState(false);
+  const [conflict, setConflict] = useState(storedDraft?.conflict ?? false);
 
   const validation = validateSettingsDrafts(drafts);
   const parsed = validation.parsed;
@@ -96,6 +102,15 @@ function GlobalSettingsForm({
     setConflict(false);
     setOutcome(null);
   }, [revision, values, base.revision, drafts, busyMode]);
+
+  // Preserve dirty drafts across host tab switches / remounts in this client session.
+  useEffect(() => {
+    if (dirty || conflict) {
+      writeSettingsFormDraft({ base, drafts, busyMode, conflict });
+    } else {
+      clearSettingsFormDraft();
+    }
+  }, [base, drafts, busyMode, conflict, dirty]);
 
   const reloadLatest = () => {
     setBase({ values, revision });
@@ -167,7 +182,7 @@ function GlobalSettingsForm({
         label={t(field.labelKey)}
         hint={t(field.hintKey)}
         error={errors[field.key] ?? null}
-        initialValue={String(base.values[field.key])}
+        initialValue={drafts[field.key]}
         disabled={disabled}
         onChangeText={(text) => {
           setDrafts((current) => ({ ...current, [field.key]: text }));

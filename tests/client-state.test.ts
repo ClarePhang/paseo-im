@@ -10,6 +10,11 @@ import {
 } from "../client/connection-state.ts";
 import { missingRequiredFields, orderChannelsByConnection, summarizeConnections } from "../client/channel-list.ts";
 import {
+  clearSettingsFormDraft,
+  readSettingsFormDraft,
+  writeSettingsFormDraft,
+} from "../client/settings-draft-store.ts";
+import {
   NUMERIC_FIELDS,
   applySettingsDraft,
   dirtySettingsFields,
@@ -154,4 +159,20 @@ test("channel-list：连接摘要、已接入优先排序、必填校验", () =>
   assert.deepEqual(missingRequiredFields(telegram, {}).map((field) => field.key), ["botToken"]);
   assert.deepEqual(missingRequiredFields(telegram, { botToken: "   " }).map((field) => field.key), ["botToken"]);
   assert.deepEqual(missingRequiredFields(telegram, { botToken: "token-abc" }), []);
+});
+
+test("settings draft store：写入/读取/清理", () => {
+  clearSettingsFormDraft();
+  assert.equal(readSettingsFormDraft(), null);
+  const base = imSettings.schema.parse({});
+  const draft = {
+    base: { values: base, revision: "rev-1" },
+    drafts: { imageMaxDownloadMb: "31" },
+    busyMode: "queue" as const,
+    conflict: false,
+  } as unknown as NonNullable<ReturnType<typeof readSettingsFormDraft>>;
+  writeSettingsFormDraft(draft);
+  assert.deepEqual(readSettingsFormDraft(), draft);
+  clearSettingsFormDraft();
+  assert.equal(readSettingsFormDraft(), null);
 });

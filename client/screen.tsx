@@ -526,6 +526,10 @@ function ConnectionDetail({
     setPendingConfirm(null);
   };
 
+  const clearFeedback = () => {
+    if (feedback) setFeedback(null);
+  };
+
   const requestBack = () => {
     if (dirty) {
       setPendingConfirm({
@@ -683,9 +687,19 @@ function ConnectionDetail({
               key={`name-${nameResetKey}`}
               label={t("detail.name")}
               initialValue={config.name}
-              onChangeText={setName}
+              onChangeText={(value) => {
+                setName(value);
+                clearFeedback();
+              }}
             />
-            <SettingsSwitch label={t("detail.receiveMessages")} value={enabled} onValueChange={setEnabled} />
+            <SettingsSwitch
+              label={t("detail.receiveMessages")}
+              value={enabled}
+              onValueChange={(value) => {
+                setEnabled(value);
+                clearFeedback();
+              }}
+            />
             <SettingsAction
               label={t("detail.test")}
               actionLabel={busyAction === "test" ? t("common.loading") : t("detail.testConnection")}
@@ -718,7 +732,10 @@ function ConnectionDetail({
               label={t("detail.scope")}
               value={scope}
               options={scopeOptions}
-              onValueChange={(value) => setScope(value)}
+              onValueChange={(value) => {
+                setScope(value);
+                clearFeedback();
+              }}
             />
             {choicesError ? (
               <View style={{ gap: 8, paddingVertical: 8 }}>
@@ -745,6 +762,7 @@ function ConnectionDetail({
               choices={choices}
               target={currentTarget}
               onChange={(next) => {
+                clearFeedback();
                 if (scope === "default") setTarget(next);
                 else if (next) setBindings((current) => ({ ...current, [scope]: next }));
                 else
@@ -758,7 +776,14 @@ function ConnectionDetail({
         </SettingsSection>
 
         <SettingsSection title={t("detail.policy")}>
-          <PolicyEditor key={`policy-${nameResetKey}`} policy={policy} onChange={setPolicy} />
+          <PolicyEditor
+            key={`policy-${nameResetKey}`}
+            policy={policy}
+            onChange={(next) => {
+              setPolicy(next);
+              clearFeedback();
+            }}
+          />
         </SettingsSection>
 
         {view.pendingGroups.length ? (
