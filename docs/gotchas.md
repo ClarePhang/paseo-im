@@ -262,3 +262,23 @@ PASEO_HOME=$T paseo daemon stop --home $T
 **修复**：连接前强制 `searchParams.set("v","10") + set("encoding","json")`（`new URL()` 归一化，覆盖尾斜杠与既有 query 变体）。
 
 **验证**：对照实验——同 token 同 intents，裸 websocket 带 `?v=10&encoding=json` 连接能收到同一线程的 MESSAGE_CREATE；修复后插件 reload 于 09:49:58 首次在线程内收到 MESSAGE_CREATE（bot 自发 probe 消息，正常走完 bot 过滤）。回归用例：tests/channels/discord.test.ts「未版本化的 gateway URL 强制附加 v=10&encoding=json」「尾斜杠与既有 query 归一化」。
+
+## 5.14 渠道图标空白：宿主 Lucide 图标集没有 `Slack` 品牌图标
+
+**现象**：IM 主屏渠道列表里 Slack 行图标位置空白；其余渠道图标正常。DOM 中该行没有 `<svg>`。
+
+**根因**：`shared/channels.ts` 给 Slack 用了 `icon: "Slack"`，但 Paseo 0.21.5 宿主 Web UI 的 Lucide 图标集不含 `Slack`（`Icon name=...` 查不到时静默不渲染）。`Index` 的 `PluginIcon` 类型只声明字符串/Lucide 名，不提供可用名称清单，编译期无法发现。
+
+**修复**：slack 改用宿主可解析的 `Hash`；`tests/client-i18n.test.ts` 增加渠道图标 allowlist 用例（当前宿主可用的 12 个图标名），防止再次引入宿主不存在的图标名。
+
+**验证**：`app.paseo.sh` 实机 12 渠道行均渲染图标（Slack `svg=1`）；`node --test tests/client-i18n.test.ts` 通过。
+
+## 5.15 设置页双语切换后 Save / Discard 横向位置漂移
+
+**现象**：Bot settings 底部操作栏在英文下 `Save` x=1104 / `Discard changes` x=1180（宽 68/160）；切到简体中文后 `保存` x=1188 / `放弃修改` x=1254（宽 58/86），纵向位置一致但整组向左偏移 84px。
+
+**根因**：`PushButton` 宽度 = 文本宽度 + 固定 padding（无 `minWidth`）；footer 内部是 `justifyContent: space-between` + 反馈文本 `flexGrow: 1`，按钮组右对齐。翻译后按钮文本宽度变化 → 按钮组总宽变化 → 右边缘固定时整组左移。
+
+**修复**：`client/controls.tsx` 的 `PushButton` 增加可选 `minWidth`；`client/settings-screen.tsx` footer 按钮组 `flexShrink: 0`，`Save` `minWidth: 88`、`Discard` `minWidth: 160`（覆盖英文最长文案），使中英文按钮组宽度一致。
+
+**验证**：`app.paseo.sh` 1440×900 实测 EN/ZH 坐标完全一致：Save `{x:1084,y:846,w:88,h:44}`、Discard `{x:1180,y:846,w:160,h:44}`、按钮组 `{x:1084,w:256}`；无 console error。

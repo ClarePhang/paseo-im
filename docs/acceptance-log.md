@@ -197,3 +197,14 @@ net.setDefaultAutoSelectFamily(false);
 - 根因：`PushButton` 宽度由文本内容 + padding 决定，footer 按钮组右对齐（space-between + feedback `flexGrow:1`），翻译后总宽度变化导致整组左移。
 - 修复：`PushButton` 支持 `minWidth`；footer 按钮组 `flexShrink: 0`，Save `minWidth: 88`、Discard `minWidth: 160`。
 - 复测（app.paseo.sh 1440×900）：EN 与 ZH 均为 Save `{x:1084,y:846,w:88,h:44,bottom:890}`、Discard `{x:1180,y:846,w:160,h:44,bottom:890}`、按钮组 `{x:1084,w:256}`，完全一致；无 console error。
+
+## 审查修复 P0+P1：知识回路、设置保存反馈/冲突、Discard 重置、保存响应核对（2026-12-18）
+
+- P0 知识回路：`docs/gotchas.md` 新增 §5.14（Slack 图标缺失：宿主 Lucide 无 `Slack` → `Hash`）与 §5.15（双语底部操作栏位置漂移 → `PushButton` `minWidth`）；`docs/status.md` 修复索引补充设置页/双语/Slack/操作栏记录。
+- M1 设置保存失败反馈：改为基于最新 `saveError` prop 渲染，错误经 `translateErrorMessage` 清洗/翻译；保存失败时显示真实原因（含 revision 冲突中文→英文映射），不再固定 `Unknown reason`。
+- M3 设置并发冲突：提交使用加载时 `base.revision` 且只发送本地编辑字段（`client/settings-diff.ts`）；外部 `values/revision` 变化时若本地无改动自动同步，若本地有草稿则保留草稿并显示冲突提示 +「重载最新设置」按钮（禁用保存）。
+- M2 非受控输入重置：`ConnectionDetail` 以 key 重置 `RouteEditor` / `PolicyEditor`（按 nameResetKey + scope/target），Discard 后 system prompt / operators 输入框恢复基线。
+- M4 保存响应核对：`im.save` 返回的 `connection` 经 `client/connection-state.ts` 核对后更新本地 name/target/bindings/policy、baseline 与 revision；外部 revision 变化且本地 clean 时同步本地状态。
+- 测试：新增 `tests/client-state.test.ts`（settings diff/仅覆盖编辑字段、stableStringify、保存响应核对）；`tests/client-i18n.test.ts` 新 key 占位符校验通过。
+- 实机验证（app.paseo.sh，主 daemon 0.21.5）：Bot settings 渲染、sticky Save 可见、编辑后显示 Unsaved changes、Discard 重置输入并清除未保存状态、语言切换中文立即生效且 Bot settings 中文分组正常、无 console error（8/8 PASS）。
+- 未覆盖实机路径：设置保存失败/跨客户端冲突提示与连接详情 Discard/保存响应流程需真实连接或并发客户端，本轮由单测（纯逻辑）与代码路径验证覆盖。

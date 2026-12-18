@@ -1,13 +1,14 @@
 import type { PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { useSettings } from "@getpaseo/plugin/client";
 import { SettingsCard, SettingsInput, SettingsSection, SettingsSelect } from "@getpaseo/plugin/client/ui";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { imSettings, type ImSettings } from "../shared/settings.ts";
 import { useImI18n, type LocalePreference } from "./i18n.ts";
 import { useLocalePreference } from "./locale-preference.ts";
 import { PushButton } from "./controls.tsx";
-import { rawErrorMessage } from "./error-text.ts";
+import { rawErrorMessage, translateErrorMessage } from "./error-text.ts";
+import { applySettingsDraft, isNumericDraftDirty } from "./settings-diff.ts";
 
 const NUMERIC_FIELDS = [
   {
@@ -72,6 +73,12 @@ const IMAGE_FIELD_KEYS: readonly NumericKey[] = [
 const IMAGE_FIELDS = IMAGE_FIELD_KEYS.map((key) => NUMERIC_FIELDS.find((field) => field.key === key)!);
 const FLOW_FIELDS = [NUMERIC_FIELDS.find((field) => field.key === "deferTimeoutMinutes")!];
 
+type SettingsOutcome =
+  | { kind: "saved" }
+  | { kind: "failed" }
+  | { kind: "error"; text: string }
+  | null;
+
 function GlobalSettingsForm({
   theme,
   layout,
@@ -90,13 +97,15 @@ function GlobalSettingsForm({
   save: (values: ImSettings, revision: string) => Promise<boolean>;
 }) {
   const { t } = useImI18n();
-  const draftsFromValues = () =>
-    Object.fromEntries(NUMERIC_FIELDS.map((field) => [field.key, String(values[field.key])])) as Record<NumericKey, string>;
-  const [drafts, setDrafts] = useState<Record<NumericKey, string>>(draftsFromValues);
+  const draftsFrom = (source: ImSettings) =>
+    Object.fromEntries(NUMERIC_FIELDS.map((field) => [field.key, String(source[field.key])])) as Record<NumericKey, string>;
+  const [base, setBase] = useState<{ values: ImSettings; revision: string }>(() => ({ values, revision }));
+  const [drafts, setDrafts] = useState<Record<NumericKey, string>>(() => draftsFrom(values));
   const [busyMode, setBusyMode] = useState<"queue" | "steer">(values.busyMode);
-  const [feedback, setFeedback] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [outcome, setOutcome] = useState<SettingsOutcome>(null);
   const [submitting, setSubmitting] = useState(false);
   const [resetKey, setResetKey] = useState(0);
+  const [conflict, setConflict] = useState(false);
 
   const errors: Partial<Record<NumericKey, string>> = {};
   const parsed: Partial<Record<NumericKey, number>> = {};
@@ -122,48 +131,91 @@ function GlobalSettingsForm({
     parsed[field.key] = num;
   }
   const hasErrors = Object.keys(errors).length > 0;
-  const dirty =
-    busyMode !== values.busyMode ||
-    NUMERIC_FIELDS.some((field) => {
-      const value = parsed[field.key];
-      return value === undefined ? drafts[field.key].trim() !== String(values[field.key]) : value !== values[field.key];
-    });
-  const disabled = saving || submitting;
-  const feedbackText = feedback?.text ?? (dirty ? t("settings.unsaved") : "");
+  const dirtyNumericKeys = NUMERIC_FIELDS.filter((field) =>
+    isNumericDraftDirty(drafts[field.key], base.values[field.key], parsed[field.key]),
+  ).map((field) => field.key);
+  const busyDirty = busyMode !== base.values.busyMode;
+  const dirty = dirtyNumericKeys.length > 0 || busyDirty;
+  const disabled = saving || submitting || conflict;
+
+  // Keep drafts across external updates unless the user has local edits; then
+  // surface a conflict so the user reloads instead of silently overwriting the
+  // other client's change.
+  useEffect(() => {
+    if (revision === base.revision) return;
+    if (dirty) {
+      setConflict(true);
+      return;
+    }
+    setBase({ values, revision });
+    setDrafts(draftsFrom(values));
+    setBusyMode(values.busyMode);
+    setResetKey((key) => key + 1);
+    setConflict(false);
+    setOutcome(null);
+  }, [revision, values, base.revision, drafts, busyMode]);
+
+  const reloadLatest = () => {
+    setBase({ values, revision });
+    setDrafts(draftsFrom(values));
+    setBusyMode(values.busyMode);
+    setResetKey((key) => key + 1);
+    setConflict(false);
+    setOutcome(null);
+  };
+
+  const feedbackTone: "ok" | "error" | null =
+    outcome?.kind === "saved" ? "ok" : outcome?.kind === "failed" || outcome?.kind === "error" ? "error" : null;
+  const failedDetail =
+    outcome?.kind === "failed"
+      ? saveError
+        ? translateErrorMessage(t, saveError)
+        : t("common.unknownReason")
+      : null;
+  const feedbackText = conflict
+    ? t("settings.conflict")
+    : outcome?.kind === "saved"
+      ? t("settings.saved")
+      : outcome?.kind === "failed"
+        ? t("settings.saveFailed", { error: failedDetail ?? t("common.unknownReason") })
+        : outcome?.kind === "error"
+          ? t("settings.saveFailed", { error: outcome.text })
+          : dirty
+            ? t("settings.unsaved")
+            : "";
   const feedbackColor =
-    feedback?.tone === "error"
+    conflict || feedbackTone === "error"
       ? theme.colors.statusDanger
-      : feedback?.tone === "ok"
+      : feedbackTone === "ok"
         ? theme.colors.statusSuccess
         : theme.colors.foregroundMuted;
 
   const commit = async () => {
-    if (hasErrors || !dirty) return;
+    if (hasErrors || !dirty || conflict) return;
     setSubmitting(true);
-    setFeedback(null);
+    setOutcome(null);
+    const targetRevision = base.revision;
+    const payload = applySettingsDraft(base.values, dirtyNumericKeys, parsed, busyMode);
     try {
-      const payload: Record<string, unknown> = { ...values, busyMode };
-      for (const field of NUMERIC_FIELDS) payload[field.key] = parsed[field.key];
-      const ok = await save(payload as unknown as ImSettings, revision);
-      if (ok) setFeedback({ tone: "ok", text: t("settings.saved") });
-      else {
-        setFeedback({
-          tone: "error",
-          text: t("settings.saveFailed", { error: saveError ?? t("common.unknownReason") }),
-        });
+      const ok = await save(payload, targetRevision);
+      if (ok) {
+        setBase({ values: payload, revision: targetRevision });
+        setOutcome({ kind: "saved" });
+      } else {
+        setOutcome({ kind: "failed" });
       }
     } catch (cause) {
-      setFeedback({ tone: "error", text: t("settings.saveFailed", { error: rawErrorMessage(cause) }) });
+      setOutcome({ kind: "error", text: rawErrorMessage(cause) });
     } finally {
       setSubmitting(false);
     }
   };
 
   const discard = () => {
-    setDrafts(draftsFromValues());
-    setBusyMode(values.busyMode);
+    setDrafts(draftsFrom(base.values));
+    setBusyMode(base.values.busyMode);
     setResetKey((key) => key + 1);
-    setFeedback(null);
+    setOutcome(null);
   };
 
   const renderInputs = (fields: readonly (typeof NUMERIC_FIELDS)[number][]) =>
@@ -173,11 +225,11 @@ function GlobalSettingsForm({
         label={t(field.labelKey)}
         hint={t(field.hintKey)}
         error={errors[field.key] ?? null}
-        initialValue={String(values[field.key])}
+        initialValue={String(base.values[field.key])}
         disabled={disabled}
         onChangeText={(text) => {
           setDrafts((current) => ({ ...current, [field.key]: text }));
-          if (feedback) setFeedback(null);
+          if (outcome) setOutcome(null);
         }}
       />
     ));
@@ -211,7 +263,7 @@ function GlobalSettingsForm({
               ]}
               onValueChange={(value) => {
                 setBusyMode(value as "queue" | "steer");
-                if (feedback) setFeedback(null);
+                if (outcome) setOutcome(null);
               }}
             />
             {renderInputs(FLOW_FIELDS)}
@@ -248,21 +300,33 @@ function GlobalSettingsForm({
             {feedbackText}
           </Text>
           <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap", flexShrink: 0 }}>
-            <PushButton
-              theme={theme}
-              label={disabled ? t("common.saving") : t("common.save")}
-              variant="primary"
-              onPress={() => void commit()}
-              disabled={!dirty || hasErrors || disabled}
-              minWidth={88}
-            />
-            <PushButton
-              theme={theme}
-              label={t("settings.discard")}
-              onPress={discard}
-              disabled={!dirty || disabled}
-              minWidth={160}
-            />
+            {conflict ? (
+              <PushButton
+                theme={theme}
+                label={t("settings.reloadLatest")}
+                variant="primary"
+                onPress={reloadLatest}
+                minWidth={160}
+              />
+            ) : (
+              <>
+                <PushButton
+                  theme={theme}
+                  label={disabled ? t("common.saving") : t("common.save")}
+                  variant="primary"
+                  onPress={() => void commit()}
+                  disabled={!dirty || hasErrors || disabled}
+                  minWidth={88}
+                />
+                <PushButton
+                  theme={theme}
+                  label={t("settings.discard")}
+                  onPress={discard}
+                  disabled={!dirty || disabled}
+                  minWidth={160}
+                />
+              </>
+            )}
           </View>
         </View>
       </View>
@@ -283,7 +347,7 @@ function GlobalSettingsSection({
     const message =
       settings.status === "loading"
         ? t("settings.loading")
-        : `${t("settings.unavailable")}${settings.error ? `: ${settings.error}` : ""}`;
+        : `${t("settings.unavailable")}${settings.error ? `: ${translateErrorMessage(t, settings.error)}` : ""}`;
     return (
       <ScrollView
         style={{ flex: 1, backgroundColor: theme.colors.surface0 }}

@@ -22,24 +22,13 @@ import { RouteEditor, PolicyEditor } from "./route-editor.tsx";
 import { statusText, STATUS_KEYS } from "./status.ts";
 import { channelCopy, useImI18n, type ImTranslate } from "./i18n.ts";
 import { PushButton } from "./controls.tsx";
+import { connectionDraftSnapshot, reconcileSavedConnection } from "./connection-state.ts";
 import { localizedError, rawErrorMessage, translateErrorMessage } from "./error-text.ts";
 
 const pollMs = 5_000;
 
 interface ListResult {
   channels: { channel: string; connections: ConnectionView[] }[];
-}
-
-function stableStringify(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
-  if (value && typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>)
-      .filter(([, entry]) => entry !== undefined)
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([key, entry]) => `${JSON.stringify(key)}:${stableStringify(entry)}`);
-    return `{${entries.join(",")}}`;
-  }
-  return JSON.stringify(value) ?? "null";
 }
 
 function useConnectionList(client: Pick<PluginClientContext, "rpc">, refreshToken: number) {
@@ -507,17 +496,35 @@ function ConnectionDetail({
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<ConfirmState | null>(null);
   const [nameResetKey, setNameResetKey] = useState(0);
+  const [revision, setRevision] = useState(config.revision);
   const spec = CHANNEL_LIST.find((entry) => entry.id === config.channel)!;
   const copy = channelCopy(locale, spec.id);
   const status = statusText(view);
 
   const snapshot = (nextName: string, nextEnabled: boolean, nextTarget: Target | null, nextBindings: Record<string, Target>, nextPolicy: Policy) =>
-    stableStringify({ name: nextName, enabled: nextEnabled, target: nextTarget, bindings: nextBindings, policy: nextPolicy });
+    connectionDraftSnapshot({ name: nextName, enabled: nextEnabled, target: nextTarget, bindings: nextBindings, policy: nextPolicy });
   const [baseline, setBaseline] = useState(() =>
     snapshot(config.name, config.enabled, config.target, config.bindings as Record<string, Target>, config.policy),
   );
   const currentSnapshot = snapshot(name, enabled, target, bindings, policy);
   const dirty = currentSnapshot !== baseline;
+
+  // External/polling updates apply only while the form is clean; dirty local
+  // edits keep the draft and save against the last loaded revision so the host
+  // reports a conflict instead of silently overwriting another client.
+  useEffect(() => {
+    if (config.revision === revision) return;
+    if (dirty) return;
+    const nextBindings = config.bindings as Record<string, Target>;
+    setName(config.name);
+    setEnabled(config.enabled);
+    setTarget(config.target);
+    setBindings(nextBindings);
+    setPolicy(config.policy);
+    setRevision(config.revision);
+    setBaseline(snapshot(config.name, config.enabled, config.target, nextBindings, config.policy));
+    setNameResetKey((key) => key + 1);
+  }, [config.revision, config.name, config.enabled, config.target, config.bindings, config.policy, revision, dirty]);
 
   const discard = () => {
     setName(config.name);
@@ -526,6 +533,7 @@ function ConnectionDetail({
     setBindings(config.bindings as Record<string, Target>);
     setPolicy(config.policy);
     setScope("default");
+    setRevision(config.revision);
     setBaseline(snapshot(config.name, config.enabled, config.target, config.bindings as Record<string, Target>, config.policy));
     setNameResetKey((key) => key + 1);
     setFeedback(null);
@@ -548,9 +556,16 @@ function ConnectionDetail({
     setBusyAction("save");
     setFeedback(null);
     try {
-      const nextSnapshot = currentSnapshot;
-      await client.rpc(saveRpc, { id: config.id, revision: config.revision, name, enabled, target, bindings, policy });
-      setBaseline(nextSnapshot);
+      const result = await client.rpc(saveRpc, { id: config.id, revision, name, enabled, target, bindings, policy });
+      const saved = reconcileSavedConnection(result.connection);
+      setName(saved.name);
+      setEnabled(saved.enabled);
+      setTarget(saved.target);
+      setBindings(saved.bindings);
+      setPolicy(saved.policy);
+      setRevision(saved.revision);
+      setBaseline(saved.snapshot);
+      setNameResetKey((key) => key + 1);
       setFeedback({ tone: "ok", text: t("detail.saved") });
       onRefresh();
     } catch (cause) {
@@ -733,6 +748,13 @@ function ConnectionDetail({
               <Text style={{ color: theme.colors.foregroundMuted, paddingVertical: 8 }}>{t("channel.choicesLoading")}</Text>
             ) : null}
             <RouteEditor
+              key={`route-${nameResetKey}-${scope}-${
+                currentTarget?.kind === "workspace"
+                  ? currentTarget.workspaceId
+                  : currentTarget?.kind === "agent"
+                    ? currentTarget.agentId
+                    : "none"
+              }`}
               theme={theme}
               choices={choices}
               target={currentTarget}
@@ -750,7 +772,7 @@ function ConnectionDetail({
         </SettingsSection>
 
         <SettingsSection title={t("detail.policy")}>
-          <PolicyEditor policy={policy} onChange={setPolicy} />
+          <PolicyEditor key={`policy-${nameResetKey}`} policy={policy} onChange={setPolicy} />
         </SettingsSection>
 
         {view.pendingGroups.length ? (
