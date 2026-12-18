@@ -208,3 +208,15 @@ net.setDefaultAutoSelectFamily(false);
 - 测试：新增 `tests/client-state.test.ts`（settings diff/仅覆盖编辑字段、stableStringify、保存响应核对）；`tests/client-i18n.test.ts` 新 key 占位符校验通过。
 - 实机验证（app.paseo.sh，主 daemon 0.21.5）：Bot settings 渲染、sticky Save 可见、编辑后显示 Unsaved changes、Discard 重置输入并清除未保存状态、语言切换中文立即生效且 Bot settings 中文分组正常、无 console error（8/8 PASS）。
 - 未覆盖实机路径：设置保存失败/跨客户端冲突提示与连接详情 Discard/保存响应流程需真实连接或并发客户端，本轮由单测（纯逻辑）与代码路径验证覆盖。
+
+## 审查修复 P2：设置校验/错误文本/语言偏好/状态测试补强（2026-12-18）
+
+- 设置校验抽纯函数：`client/settings-diff.ts` 导出 `NUMERIC_FIELDS`、`validateSettingsDrafts`、`dirtySettingsFields`、`applySettingsDraft`；`client/settings-screen.tsx` 使用 helper，错误码映射保留在 UI 层。
+- schema 同步守卫：`tests/client-state.test.ts` 对每个 numeric 字段校验 min/max 边界的接受与越界拒绝、integer 字段小数拒绝，确保客户端 `NUMERIC_FIELDS` 与 `shared/settings.ts` 边界一致。
+- 错误文本规则全覆盖：`tests/client-error-text.test.ts` 为全部 31 条规则补 fixture 与英/中翻译断言，并校验规则 key 集合等于 `imMessages.resources.en.errors`（排除 helper `timeout`）；补 `cleanErrorMessage` 无 `code=`/单独 `code=` 等分支。
+- 其他纯函数测试：
+  - `client/channel-list.ts`（连接摘要、已接入优先排序、必填校验）并接入 `screen.tsx`；
+  - `client/status.ts`（`PAIRING_KEYS`/`pairingStatusLabel` 移入并测试，bindings-only/paused+pending 优先级补用例）；
+  - `client/locale-preference.ts` 导出 `parseLocalePreference`/存储读写 helper，`tests/client-locale.test.ts` 覆盖非法值、storage 抛错 fallback 与写入；
+  - `tests/client-state.test.ts` 补 settings validation/dirty 与 schema parity。
+- 验证：typecheck、串行全量测试通过，check:package / check:runtime / check:docs / 脱敏 / 文档链接守卫通过；插件 reload 后 `running / Plugin ready`；app.paseo.sh 冒烟 8/8 PASS（主屏摘要/入口、Bot settings 分组、行内校验、Unsaved、Discard 重置、Language tab、无 console error）。

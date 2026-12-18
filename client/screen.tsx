@@ -19,10 +19,11 @@ import {
 import { CHANNEL_LIST, type ChannelSpec } from "../shared/channels.ts";
 import type { Connection, Policy, Target } from "../shared/config.ts";
 import { RouteEditor, PolicyEditor } from "./route-editor.tsx";
-import { statusText, STATUS_KEYS } from "./status.ts";
+import { pairingStatusLabel, statusText, STATUS_KEYS } from "./status.ts";
 import { channelCopy, useImI18n, type ImTranslate } from "./i18n.ts";
 import { PushButton } from "./controls.tsx";
 import { connectionDraftSnapshot, reconcileSavedConnection } from "./connection-state.ts";
+import { missingRequiredFields, orderChannelsByConnection, summarizeConnections } from "./channel-list.ts";
 import { localizedError, rawErrorMessage, translateErrorMessage } from "./error-text.ts";
 
 const pollMs = 5_000;
@@ -61,21 +62,6 @@ function statusColor(theme: PluginScreenProps["theme"], tone: "ok" | "warn" | "i
   if (tone === "ok") return theme.colors.statusSuccess;
   if (tone === "warn") return theme.colors.statusDanger;
   return theme.colors.foregroundMuted;
-}
-
-const PAIRING_KEYS = {
-  preparing: "pairing.preparing",
-  pending: "pairing.pending",
-  scanned: "pairing.scanned",
-  ok: "pairing.ok",
-  expired: "pairing.expired",
-  failed: "pairing.failed",
-} as const;
-
-function pairingStatusLabel(t: ImTranslate, status: string, detail?: string | null): string {
-  const key = status in PAIRING_KEYS ? PAIRING_KEYS[status as keyof typeof PAIRING_KEYS] : null;
-  const base = key ? t(key) : status;
-  return detail ? `${base}: ${detail}` : base;
 }
 
 function ConnectionsRow({
@@ -251,7 +237,7 @@ function ConnectForm({
   }, [pairAttempt, client, onDone]);
 
   const submit = async () => {
-    const missing = spec.fields.filter((field) => field.required && !(fields[field.key] ?? "").trim());
+    const missing = missingRequiredFields(spec, fields);
     if (missing.length > 0) {
       const nextErrors: Record<string, string> = {};
       for (const field of missing) nextErrors[field.key] = t("common.requiredField");
@@ -980,29 +966,15 @@ export function ImScreen({ theme, layout, client }: PluginScreenProps & { client
     return channel?.connections.find((view) => view.config.id === selection.connectionId) ?? null;
   }, [selection, list.result]);
 
-  const connectionStats = useMemo(() => {
-    if (!list.result) return null;
-    let connections = 0;
-    let channels = 0;
-    for (const entry of list.result.channels) {
-      if (entry.connections.length > 0) {
-        connections += entry.connections.length;
-        channels += 1;
-      }
-    }
-    return { connections, channels };
-  }, [list.result]);
+  const connectionStats = useMemo(
+    () => (list.result ? summarizeConnections(list.result.channels) : null),
+    [list.result],
+  );
 
-  const orderedChannels = useMemo(() => {
-    if (!list.result) return CHANNEL_LIST;
-    const connected = new Set(
-      list.result.channels.filter((entry) => entry.connections.length > 0).map((entry) => entry.channel),
-    );
-    return [
-      ...CHANNEL_LIST.filter((spec) => connected.has(spec.id)),
-      ...CHANNEL_LIST.filter((spec) => !connected.has(spec.id)),
-    ];
-  }, [list.result]);
+  const orderedChannels = useMemo(
+    () => (list.result ? orderChannelsByConnection(CHANNEL_LIST, list.result.channels) : CHANNEL_LIST),
+    [list.result],
+  );
 
   if (selected) {
     return (

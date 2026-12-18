@@ -8,60 +8,13 @@ import { useImI18n, type LocalePreference } from "./i18n.ts";
 import { useLocalePreference } from "./locale-preference.ts";
 import { PushButton } from "./controls.tsx";
 import { rawErrorMessage, translateErrorMessage } from "./error-text.ts";
-import { applySettingsDraft, isNumericDraftDirty } from "./settings-diff.ts";
-
-const NUMERIC_FIELDS = [
-  {
-    key: "imageMaxDownloadMb",
-    min: 1,
-    max: 200,
-    integer: false,
-    labelKey: "settings.imageMaxDownloadMb",
-    hintKey: "settings.imageMaxDownloadMbHint",
-  },
-  {
-    key: "imageMaxSingleMb",
-    min: 1,
-    max: 20,
-    integer: false,
-    labelKey: "settings.imageMaxSingleMb",
-    hintKey: "settings.imageMaxSingleMbHint",
-  },
-  {
-    key: "imageMaxTotalMb",
-    min: 1,
-    max: 100,
-    integer: false,
-    labelKey: "settings.imageMaxTotalMb",
-    hintKey: "settings.imageMaxTotalMbHint",
-  },
-  {
-    key: "imageMaxCount",
-    min: 1,
-    max: 20,
-    integer: true,
-    labelKey: "settings.imageMaxCount",
-    hintKey: "settings.imageMaxCountHint",
-  },
-  {
-    key: "attachmentTtlHours",
-    min: -1,
-    max: 8760,
-    integer: false,
-    labelKey: "settings.attachmentTtlHours",
-    hintKey: "settings.attachmentTtlHoursHint",
-  },
-  {
-    key: "deferTimeoutMinutes",
-    min: 5,
-    max: 720,
-    integer: true,
-    labelKey: "settings.deferTimeoutMinutes",
-    hintKey: "settings.deferTimeoutMinutesHint",
-  },
-] as const;
-
-type NumericKey = (typeof NUMERIC_FIELDS)[number]["key"];
+import {
+  NUMERIC_FIELDS,
+  applySettingsDraft,
+  dirtySettingsFields,
+  validateSettingsDrafts,
+  type NumericKey,
+} from "./settings-diff.ts";
 
 const IMAGE_FIELD_KEYS: readonly NumericKey[] = [
   "imageMaxDownloadMb",
@@ -107,35 +60,24 @@ function GlobalSettingsForm({
   const [resetKey, setResetKey] = useState(0);
   const [conflict, setConflict] = useState(false);
 
+  const validation = validateSettingsDrafts(drafts);
+  const parsed = validation.parsed;
   const errors: Partial<Record<NumericKey, string>> = {};
-  const parsed: Partial<Record<NumericKey, number>> = {};
   for (const field of NUMERIC_FIELDS) {
-    const raw = drafts[field.key].trim();
-    if (!raw) {
-      errors[field.key] = t("settings.invalidNumber");
-      continue;
-    }
-    const num = Number(raw);
-    if (!Number.isFinite(num)) {
-      errors[field.key] = t("settings.invalidNumber");
-      continue;
-    }
-    if (field.integer && !Number.isInteger(num)) {
-      errors[field.key] = t("settings.notInteger");
-      continue;
-    }
-    if (num < field.min || num > field.max) {
-      errors[field.key] = t("settings.outOfRange", { min: field.min, max: field.max });
-      continue;
-    }
-    parsed[field.key] = num;
+    const error = validation.errors[field.key];
+    if (!error) continue;
+    errors[field.key] =
+      error.code === "invalidNumber"
+        ? t("settings.invalidNumber")
+        : error.code === "notInteger"
+          ? t("settings.notInteger")
+          : t("settings.outOfRange", { min: error.min, max: error.max });
   }
-  const hasErrors = Object.keys(errors).length > 0;
-  const dirtyNumericKeys = NUMERIC_FIELDS.filter((field) =>
-    isNumericDraftDirty(drafts[field.key], base.values[field.key], parsed[field.key]),
-  ).map((field) => field.key);
-  const busyDirty = busyMode !== base.values.busyMode;
-  const dirty = dirtyNumericKeys.length > 0 || busyDirty;
+  const hasErrors = validation.hasErrors;
+  const dirtyState = dirtySettingsFields(base.values, drafts, parsed, busyMode);
+  const dirtyNumericKeys = dirtyState.numeric;
+  const busyDirty = dirtyState.busy;
+  const dirty = dirtyState.dirty;
   const disabled = saving || submitting || conflict;
 
   // Keep drafts across external updates unless the user has local edits; then

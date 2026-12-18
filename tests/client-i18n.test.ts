@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { CHANNEL_LIST } from "../shared/channels.ts";
 import type { Connection } from "../shared/config.ts";
 import { channelCopy, imMessages, translateForLocale } from "../client/i18n.ts";
-import { STATUS_KEYS, statusText } from "../client/status.ts";
+import { PAIRING_KEYS, STATUS_KEYS, pairingStatusLabel, statusText } from "../client/status.ts";
 
 function flatten(value: unknown, prefix = "", out = new Map<string, string>()): Map<string, string> {
   assert.ok(value && typeof value === "object", `expected object at ${prefix}`);
@@ -88,6 +88,39 @@ test("statusText 返回可翻译状态码与 tone", () => {
   for (const key of Object.values(STATUS_KEYS)) {
     assert.ok(enKeys.has(key), `missing status key in catalog: ${key}`);
   }
+  for (const key of Object.values(PAIRING_KEYS)) {
+    assert.ok(enKeys.has(key), `missing pairing key in catalog: ${key}`);
+  }
+
+  // bindings-only connections do not need a default target; precedence checks.
+  const bindingsOnly = {
+    ...base,
+    config: {
+      ...base.config,
+      target: null,
+      bindings: { "conv:1": { kind: "agent", agentId: "a", sharedHistory: false } },
+    } as unknown as Connection,
+  };
+  assert.deepEqual(statusText(bindingsOnly), { code: "ready", tone: "ok" });
+  assert.deepEqual(statusText({ ...base, config: { ...base.config, enabled: false }, lastError: "boom" }), {
+    code: "paused",
+    tone: "idle",
+  });
+  assert.deepEqual(statusText({ ...base, lastError: "" }), { code: "ready", tone: "ok" });
+  assert.deepEqual(statusText({ ...base, pendingGroups: [{}], config: { ...base.config, target: null } }), {
+    code: "pendingGroups",
+    tone: "warn",
+  });
+});
+
+test("pairingStatusLabel：已知状态翻译、未知状态回落与 detail 拼接", () => {
+  const t = ((key: string) => {
+    const en = flatten((imMessages.resources as { en: unknown }).en);
+    return en.get(key) ?? key;
+  }) as unknown as Parameters<typeof pairingStatusLabel>[0];
+  assert.equal(pairingStatusLabel(t, "ok"), "Paired");
+  assert.equal(pairingStatusLabel(t, "failed", "boom"), "Failed: boom");
+  assert.equal(pairingStatusLabel(t, "mystery"), "mystery");
 });
 
 test("语言覆盖解析：显式 locale 与占位符插值", () => {

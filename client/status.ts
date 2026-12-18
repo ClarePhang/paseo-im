@@ -1,4 +1,5 @@
 import type { Connection } from "../shared/config.ts";
+import type { ImTranslate } from "./i18n.ts";
 
 export type ConnectionStatus = "paused" | "attention" | "pendingGroups" | "noDestination" | "connecting" | "ready";
 
@@ -27,4 +28,19 @@ export function statusText(connection: {
   }
   if (!connection.running) return { code: "connecting", tone: "idle" };
   return { code: "ready", tone: "ok" };
+}
+
+export const PAIRING_KEYS = {
+  preparing: "pairing.preparing",
+  pending: "pairing.pending",
+  scanned: "pairing.scanned",
+  ok: "pairing.ok",
+  expired: "pairing.expired",
+  failed: "pairing.failed",
+} as const;
+
+export function pairingStatusLabel(t: ImTranslate, status: string, detail?: string | null): string {
+  const key = status in PAIRING_KEYS ? PAIRING_KEYS[status as keyof typeof PAIRING_KEYS] : null;
+  const base = key ? t(key) : status;
+  return detail ? `${base}: ${detail}` : base;
 }

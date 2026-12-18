@@ -2,12 +2,21 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Connection, Target } from "../shared/config.ts";
 import { imSettings } from "../shared/settings.ts";
+import { CHANNEL_LIST } from "../shared/channels.ts";
 import {
   connectionDraftSnapshot,
   reconcileSavedConnection,
   stableStringify,
 } from "../client/connection-state.ts";
-import { applySettingsDraft, isNumericDraftDirty } from "../client/settings-diff.ts";
+import { missingRequiredFields, orderChannelsByConnection, summarizeConnections } from "../client/channel-list.ts";
+import {
+  NUMERIC_FIELDS,
+  applySettingsDraft,
+  dirtySettingsFields,
+  isNumericDraftDirty,
+  validateSettingsDrafts,
+  type NumericKey,
+} from "../client/settings-diff.ts";
 
 test("settings draft：脏字段判断与仅覆盖编辑字段的 payload", () => {
   assert.equal(isNumericDraftDirty("30", 30, 30), false);
@@ -64,4 +73,85 @@ test("connection-state：stableStringify 与保存响应核对", () => {
       policy: saved.policy,
     }),
   );
+});
+
+test("settings validation：空值/非数字/非整数/范围与边界", () => {
+  const base = imSettings.schema.parse({});
+  const makeDrafts = () =>
+    Object.fromEntries(NUMERIC_FIELDS.map((field) => [field.key, String(base[field.key])])) as Record<NumericKey, string>;
+  const clean = validateSettingsDrafts(makeDrafts());
+  assert.equal(clean.hasErrors, false);
+  assert.deepEqual(clean.errors, {});
+  assert.equal(clean.parsed.imageMaxDownloadMb, base.imageMaxDownloadMb);
+  assert.equal(clean.parsed.attachmentTtlHours, base.attachmentTtlHours);
+
+  const drafts = makeDrafts();
+  drafts.imageMaxDownloadMb = "";
+  drafts.imageMaxSingleMb = "abc";
+  drafts.imageMaxCount = "1.5";
+  drafts.imageMaxTotalMb = "0";
+  drafts.attachmentTtlHours = "-1";
+  drafts.deferTimeoutMinutes = "720";
+  const result = validateSettingsDrafts(drafts);
+  assert.equal(result.hasErrors, true);
+  assert.deepEqual(result.errors.imageMaxDownloadMb, { code: "invalidNumber" });
+  assert.deepEqual(result.errors.imageMaxSingleMb, { code: "invalidNumber" });
+  assert.deepEqual(result.errors.imageMaxCount, { code: "notInteger" });
+  assert.deepEqual(result.errors.imageMaxTotalMb, { code: "outOfRange", min: 1, max: 100 });
+  assert.equal(result.parsed.attachmentTtlHours, -1);
+  assert.equal(result.parsed.deferTimeoutMinutes, 720);
+});
+
+test("settings schema parity：客户端每项边界均与 shared/settings.ts 一致", () => {
+  const base = imSettings.schema.parse({});
+  for (const field of NUMERIC_FIELDS) {
+    assert.equal(imSettings.schema.safeParse({ ...base, [field.key]: field.min }).success, true, `${field.key} min`);
+    assert.equal(imSettings.schema.safeParse({ ...base, [field.key]: field.max }).success, true, `${field.key} max`);
+    assert.equal(imSettings.schema.safeParse({ ...base, [field.key]: field.min - 1 }).success, false, `${field.key} below min`);
+    assert.equal(imSettings.schema.safeParse({ ...base, [field.key]: field.max + 1 }).success, false, `${field.key} above max`);
+    const fractional = field.min + 0.5;
+    assert.equal(
+      imSettings.schema.safeParse({ ...base, [field.key]: fractional }).success,
+      !field.integer,
+      `${field.key} integer parity`,
+    );
+  }
+});
+
+test("settings dirty：仅标记编辑字段并区分 busyMode", () => {
+  const base = imSettings.schema.parse({});
+  const drafts = Object.fromEntries(NUMERIC_FIELDS.map((field) => [field.key, String(base[field.key])])) as Record<NumericKey, string>;
+  const validation = validateSettingsDrafts(drafts);
+  assert.deepEqual(dirtySettingsFields(base, drafts, validation.parsed, base.busyMode), {
+    numeric: [],
+    busy: false,
+    dirty: false,
+  });
+  drafts.imageMaxDownloadMb = "31";
+  drafts.imageMaxSingleMb = "";
+  const changed = validateSettingsDrafts(drafts);
+  assert.deepEqual(dirtySettingsFields(base, drafts, changed.parsed, base.busyMode), {
+    numeric: ["imageMaxDownloadMb", "imageMaxSingleMb"],
+    busy: false,
+    dirty: true,
+  });
+  assert.equal(dirtySettingsFields(base, drafts, changed.parsed, "steer").busy, true);
+});
+
+test("channel-list：连接摘要、已接入优先排序、必填校验", () => {
+  const entries = [
+    { channel: "slack", connections: [] },
+    { channel: "telegram", connections: [{}, {}] },
+    { channel: "discord", connections: [{}] },
+  ];
+  assert.deepEqual(summarizeConnections(entries), { connections: 3, channels: 2 });
+  const ordered = orderChannelsByConnection(CHANNEL_LIST, entries).map((spec) => spec.id);
+  assert.equal(ordered.length, CHANNEL_LIST.length);
+  assert.deepEqual(ordered.slice(0, 2), ["telegram", "discord"]);
+  assert.equal(new Set(ordered).size, CHANNEL_LIST.length);
+
+  const telegram = CHANNEL_LIST.find((spec) => spec.id === "telegram")!;
+  assert.deepEqual(missingRequiredFields(telegram, {}).map((field) => field.key), ["botToken"]);
+  assert.deepEqual(missingRequiredFields(telegram, { botToken: "   " }).map((field) => field.key), ["botToken"]);
+  assert.deepEqual(missingRequiredFields(telegram, { botToken: "token-abc" }), []);
 });
