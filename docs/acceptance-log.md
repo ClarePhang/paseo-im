@@ -180,3 +180,20 @@ net.setDefaultAutoSelectFamily(false);
 - 全程英文/中文上下文均无 console error；截图存于本机临时目录（未入库）。
 - RPC 环回（只读，未新增连接）：`im.list` 12 渠道 / 0 连接；`im.choices` 返回 agents/workspaces/providers。
 - 结果：Playwright 自测 **22/22 PASS**。
+
+## 设置页信息架构优化：Bot settings / Language 双 tab（2026-12-18，Paseo 0.21.5 + app.paseo.sh）
+
+- 历史结论确认：`8f61326` 为主屏内嵌全局设置；`c2ba129` 迁至 `addSettingsScreen`（id=`im-settings`）。宿主只在插件贡献 ≥2 个 settings screen 时显示顶部 tab；本轮拆为 `im-settings`（Bot settings）+ `im-language`（Language），宿主渲染双 tab，解决 `title`/`icon` 不可见与单页混合保存模型。
+- 主屏：标题行新增「插件设置」入口（`client.openSettings("im-settings")`）；副标题按连接数据显示空状态/连接摘要；已接入渠道优先排序；渠道行补 hover/focus 边框反馈。Command Center 增加 `im-settings` 快捷项（宿主 0.21.5 搜索未展示插件项，保留注册）。
+- Bot settings：分组「Images & attachments」（5 个图片/附件字段）与「Message handling」（忙时行为、延迟结果补发等待）；文案清理：`Attachment retention` 的 `-1` 说明移入 hint，`Delayed result wait (minutes)`；显式 Save/Discard，footer `position: sticky; bottom: 0` 常驻视口底部，内容底部留白避免遮挡。
+- 实机验证（app.paseo.sh，主 daemon 0.21.5，Playwright 18/18 PASS）：
+  - 英文宿主：主屏空状态摘要 + Plugin settings 入口；12 渠道行图标/高度 44px/hover/focus；设置页出现 `Bot settings` / `Language` 双 tab；分组与 sticky Save/Discard（首屏 saveBottom=890 < vh 900）可见；文案清理生效；Language tab 切换简体中文立即生效并写入 `paseo-im:locale=zh-CN` 本地偏好；切回 Bot settings 显示中文分组与文案；无 console error。
+  - 中文宿主：主屏中文摘要与「插件设置」入口；tab 标题翻译为「机器人设置」「语言」；中文分组正常；无 console error。
+- 测试与守卫：typecheck、串行全量 483/483、check:package、check:runtime、check:docs、脱敏/文档链接守卫全部通过；插件 reload 后 `running / Plugin ready`。
+
+## 双语切换底部操作栏位置修复（2026-12-18，app.paseo.sh）
+
+- 现象：Bot settings 底部 Save / Discard changes 在中文下变为 保存 / 放弃修改 后横向位置不一致（EN Save x=1104 w=68、Discard x=1180 w=160；ZH Save x=1188 w=58、Discard x=1254 w=86；y/高度一致）。
+- 根因：`PushButton` 宽度由文本内容 + padding 决定，footer 按钮组右对齐（space-between + feedback `flexGrow:1`），翻译后总宽度变化导致整组左移。
+- 修复：`PushButton` 支持 `minWidth`；footer 按钮组 `flexShrink: 0`，Save `minWidth: 88`、Discard `minWidth: 160`。
+- 复测（app.paseo.sh 1440×900）：EN 与 ZH 均为 Save `{x:1084,y:846,w:88,h:44,bottom:890}`、Discard `{x:1180,y:846,w:160,h:44,bottom:890}`、按钮组 `{x:1084,w:256}`，完全一致；无 console error。

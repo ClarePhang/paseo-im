@@ -62,8 +62,19 @@ const NUMERIC_FIELDS = [
 
 type NumericKey = (typeof NUMERIC_FIELDS)[number]["key"];
 
+const IMAGE_FIELD_KEYS: readonly NumericKey[] = [
+  "imageMaxDownloadMb",
+  "imageMaxSingleMb",
+  "imageMaxTotalMb",
+  "imageMaxCount",
+  "attachmentTtlHours",
+];
+const IMAGE_FIELDS = IMAGE_FIELD_KEYS.map((key) => NUMERIC_FIELDS.find((field) => field.key === key)!);
+const FLOW_FIELDS = [NUMERIC_FIELDS.find((field) => field.key === "deferTimeoutMinutes")!];
+
 function GlobalSettingsForm({
   theme,
+  layout,
   values,
   revision,
   saving,
@@ -71,6 +82,7 @@ function GlobalSettingsForm({
   save,
 }: {
   theme: PluginSurfaceProps["theme"];
+  layout: PluginSurfaceProps["layout"];
   values: ImSettings;
   revision: string;
   saving: boolean;
@@ -154,63 +166,117 @@ function GlobalSettingsForm({
     setFeedback(null);
   };
 
+  const renderInputs = (fields: readonly (typeof NUMERIC_FIELDS)[number][]) =>
+    fields.map((field) => (
+      <SettingsInput
+        key={`${field.key}-${resetKey}`}
+        label={t(field.labelKey)}
+        hint={t(field.hintKey)}
+        error={errors[field.key] ?? null}
+        initialValue={String(values[field.key])}
+        disabled={disabled}
+        onChangeText={(text) => {
+          setDrafts((current) => ({ ...current, [field.key]: text }));
+          if (feedback) setFeedback(null);
+        }}
+      />
+    ));
+
   return (
-    <SettingsSection title={t("settings.title")}>
-      <SettingsCard>
-        {NUMERIC_FIELDS.map((field) => (
-          <SettingsInput
-            key={`${field.key}-${resetKey}`}
-            label={t(field.labelKey)}
-            hint={t(field.hintKey)}
-            error={errors[field.key] ?? null}
-            initialValue={String(values[field.key])}
-            disabled={disabled}
-            onChangeText={(text) => {
-              setDrafts((current) => ({ ...current, [field.key]: text }));
-              if (feedback) setFeedback(null);
-            }}
-          />
-        ))}
-        <SettingsSelect
-          label={t("settings.busyBehavior")}
-          hint={t("settings.busyBehaviorHint")}
-          value={busyMode}
-          disabled={disabled}
-          options={[
-            { value: "queue", label: t("settings.busyQueue") },
-            { value: "steer", label: t("settings.busySteer") },
-          ]}
-          onValueChange={(value) => {
-            setBusyMode(value as "queue" | "steer");
-            if (feedback) setFeedback(null);
+    <View style={{ flex: 1, backgroundColor: theme.colors.surface0 }}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{
+          padding: layout.compact ? 12 : 20,
+          paddingBottom: 110,
+          gap: 12,
+          width: "100%",
+          maxWidth: 960,
+          alignSelf: "center",
+        }}
+      >
+        <SettingsSection title={t("settings.imagesTitle")}>
+          <SettingsCard>{renderInputs(IMAGE_FIELDS)}</SettingsCard>
+        </SettingsSection>
+        <SettingsSection title={t("settings.flowTitle")}>
+          <SettingsCard>
+            <SettingsSelect
+              label={t("settings.busyBehavior")}
+              hint={t("settings.busyBehaviorHint")}
+              value={busyMode}
+              disabled={disabled}
+              options={[
+                { value: "queue", label: t("settings.busyQueue") },
+                { value: "steer", label: t("settings.busySteer") },
+              ]}
+              onValueChange={(value) => {
+                setBusyMode(value as "queue" | "steer");
+                if (feedback) setFeedback(null);
+              }}
+            />
+            {renderInputs(FLOW_FIELDS)}
+          </SettingsCard>
+        </SettingsSection>
+      </ScrollView>
+      <View
+        style={
+          {
+            position: "sticky",
+            bottom: 0,
+            zIndex: 20,
+            borderTopWidth: 1,
+            borderTopColor: theme.colors.border,
+            backgroundColor: theme.colors.surface0,
+          } as any
+        }
+      >
+        <View
+          style={{
+            width: "100%",
+            maxWidth: 960,
+            alignSelf: "center",
+            paddingHorizontal: layout.compact ? 12 : 20,
+            paddingVertical: 10,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+            flexWrap: "wrap",
           }}
-        />
-        <View style={{ paddingVertical: 8, gap: 8 }}>
-          <Text accessibilityLiveRegion="polite" style={{ color: feedbackColor, fontSize: 13 }}>
+        >
+          <Text accessibilityLiveRegion="polite" style={{ color: feedbackColor, fontSize: 13, flexGrow: 1, minWidth: 160 }}>
             {feedbackText}
           </Text>
-          <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+          <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap", flexShrink: 0 }}>
             <PushButton
               theme={theme}
               label={disabled ? t("common.saving") : t("common.save")}
               variant="primary"
               onPress={() => void commit()}
               disabled={!dirty || hasErrors || disabled}
+              minWidth={88}
             />
             <PushButton
               theme={theme}
               label={t("settings.discard")}
               onPress={discard}
               disabled={!dirty || disabled}
+              minWidth={160}
             />
           </View>
         </View>
-      </SettingsCard>
-    </SettingsSection>
+      </View>
+    </View>
   );
 }
 
-function GlobalSettingsSection({ theme }: { theme: PluginSurfaceProps["theme"] }) {
+function GlobalSettingsSection({
+  theme,
+  layout,
+}: {
+  theme: PluginSurfaceProps["theme"];
+  layout: PluginSurfaceProps["layout"];
+}) {
   const { t } = useImI18n();
   const settings = useSettings(imSettings);
   if (settings.status !== "ready") {
@@ -219,16 +285,28 @@ function GlobalSettingsSection({ theme }: { theme: PluginSurfaceProps["theme"] }
         ? t("settings.loading")
         : `${t("settings.unavailable")}${settings.error ? `: ${settings.error}` : ""}`;
     return (
-      <SettingsSection title={t("settings.title")}>
-        <SettingsCard>
-          <Text style={{ color: theme.colors.foregroundMuted }}>{message}</Text>
-        </SettingsCard>
-      </SettingsSection>
+      <ScrollView
+        style={{ flex: 1, backgroundColor: theme.colors.surface0 }}
+        contentContainerStyle={{
+          padding: layout.compact ? 12 : 20,
+          gap: 12,
+          width: "100%",
+          maxWidth: 960,
+          alignSelf: "center",
+        }}
+      >
+        <SettingsSection title={t("settings.title")}>
+          <SettingsCard>
+            <Text style={{ color: theme.colors.foregroundMuted }}>{message}</Text>
+          </SettingsCard>
+        </SettingsSection>
+      </ScrollView>
     );
   }
   return (
     <GlobalSettingsForm
       theme={theme}
+      layout={layout}
       values={settings.values}
       revision={settings.revision}
       saving={settings.saving}
@@ -261,13 +339,22 @@ function LanguageSection({ theme }: { theme: PluginSurfaceProps["theme"] }) {
 }
 
 export function ImSettingsScreen({ theme, layout }: PluginSurfaceProps) {
+  return <GlobalSettingsSection theme={theme} layout={layout} />;
+}
+
+export function ImLanguageScreen({ theme, layout }: PluginSurfaceProps) {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: theme.colors.surface0 }}
-      contentContainerStyle={{ padding: layout.compact ? 12 : 20, gap: 12, width: "100%", maxWidth: 960, alignSelf: "center" }}
+      contentContainerStyle={{
+        padding: layout.compact ? 12 : 20,
+        gap: 12,
+        width: "100%",
+        maxWidth: 960,
+        alignSelf: "center",
+      }}
     >
       <LanguageSection theme={theme} />
-      <GlobalSettingsSection theme={theme} />
     </ScrollView>
   );
 }

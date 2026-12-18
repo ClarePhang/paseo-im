@@ -12,6 +12,7 @@ export function PushButton({
   disabled = false,
   variant = "secondary",
   accessibilityLabel,
+  minWidth,
 }: {
   theme: Theme;
   label: string;
@@ -19,6 +20,7 @@ export function PushButton({
   disabled?: boolean;
   variant?: "primary" | "secondary" | "danger";
   accessibilityLabel?: string;
+  minWidth?: number;
 }) {
   const [focused, setFocused] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -38,6 +40,7 @@ export function PushButton({
       onHoverOut={() => setHovered(false)}
       style={({ pressed }) => ({
         minHeight: 44,
+        minWidth,
         paddingHorizontal: 14,
         paddingVertical: 10,
         borderRadius: 8,

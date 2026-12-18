@@ -10,8 +10,8 @@
 3. ⌘K/Ctrl+K Command Center 搜 "IM 机器人" 可见并跳转，展示同款 logo。
 
 ## B. IM 屏渲染
-4. 打开 IM 屏：渠道列表 12 行（飞书/微信/钉钉/企微/企微应用/QQ/Slack/Telegram/Discord/WhatsApp/iMessage/Matrix），每行含渠道图标，各显示 "未接入" 或 "n/m 在线"。
-5. Settings → Plugins → IM 详情页渲染插件设置页「语言 / Language」与「通用设置 / Global settings」：语言选择（自动跟随 / English / 简体中文，保存在本设备，切换即时生效）与图片限制、附件保留、忙时行为等数字/下拉字段（读宿主 registerSettings）；IM 主屏不包含这些分区。
+4. 打开 IM 屏：标题行含 **插件设置 / Plugin settings** 入口；副标题显示空状态提示或 "n 个连接，覆盖 m 个渠道"；渠道列表 12 行（飞书/微信/钉钉/企微/企微应用/QQ/Slack/Telegram/Discord/WhatsApp/iMessage/Matrix），每行含渠道图标与 hover/focus 反馈，各显示 "未接入" 或 "n/m 在线"。
+5. Settings → Plugins → IM 详情页渲染两个 tab「机器人设置 / Bot settings」与「语言 / Language」：Bot settings 分组为「图片与附件 / Images & attachments」与「消息处理 / Message handling」，Save/Discard sticky 于底部，按钮最小宽度固定，中英文切换后坐标一致；Language 选择（自动跟随 / English / 简体中文）保存在本设备、切换即时生效；IM 主屏不包含这些分区。
 6. 切换深色主题：文字仍用 foreground/foregroundMuted（无黑字黑底）。
 7. 窄窗口（compact）：布局回退单列，无横向溢出。
 

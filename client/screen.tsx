@@ -880,6 +880,54 @@ function ConnectionDetail({
   );
 }
 
+function ChannelRow({
+  theme,
+  spec,
+  statusLabel,
+  onPress,
+}: {
+  theme: PluginScreenProps["theme"];
+  spec: ChannelSpec;
+  statusLabel: string;
+  onPress: () => void;
+}) {
+  const { t, locale } = useImI18n();
+  const copy = channelCopy(locale, spec.id);
+  const [focused, setFocused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t("channel.rowLabel", { channel: copy.title, status: statusLabel })}
+      onPress={onPress}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        paddingVertical: 12,
+        paddingHorizontal: 10,
+        minHeight: 44,
+        borderRadius: 8,
+        borderWidth: focused ? 2 : 1,
+        borderColor: focused ? theme.colors.accent : "transparent",
+        backgroundColor: hovered || pressed ? theme.colors.surface1 : "transparent",
+        opacity: pressed ? 0.75 : 1,
+      })}
+    >
+      <Icon name={spec.icon} size={18} color={theme.colors.foregroundMuted} />
+      <Text style={{ color: theme.colors.foreground, flex: 1 }} numberOfLines={1}>
+        {copy.title}
+      </Text>
+      <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12 }}>{statusLabel}</Text>
+      <Text style={{ color: theme.colors.foregroundMuted }}>›</Text>
+    </Pressable>
+  );
+}
+
 export function ImScreen({ theme, layout, client }: PluginScreenProps & { client: PluginClientContext }) {
   const { t, locale } = useImI18n();
   const [refreshToken, setRefreshToken] = useState(0);
@@ -909,6 +957,30 @@ export function ImScreen({ theme, layout, client }: PluginScreenProps & { client
     const channel = list.result.channels.find((entry) => entry.channel === selection.channel);
     return channel?.connections.find((view) => view.config.id === selection.connectionId) ?? null;
   }, [selection, list.result]);
+
+  const connectionStats = useMemo(() => {
+    if (!list.result) return null;
+    let connections = 0;
+    let channels = 0;
+    for (const entry of list.result.channels) {
+      if (entry.connections.length > 0) {
+        connections += entry.connections.length;
+        channels += 1;
+      }
+    }
+    return { connections, channels };
+  }, [list.result]);
+
+  const orderedChannels = useMemo(() => {
+    if (!list.result) return CHANNEL_LIST;
+    const connected = new Set(
+      list.result.channels.filter((entry) => entry.connections.length > 0).map((entry) => entry.channel),
+    );
+    return [
+      ...CHANNEL_LIST.filter((spec) => connected.has(spec.id)),
+      ...CHANNEL_LIST.filter((spec) => !connected.has(spec.id)),
+    ];
+  }, [list.result]);
 
   if (selected) {
     return (
@@ -993,15 +1065,38 @@ export function ImScreen({ theme, layout, client }: PluginScreenProps & { client
     );
   }
 
+  const subtitle = connectionStats
+    ? connectionStats.connections > 0
+      ? t("nav.summaryConnected", { connections: connectionStats.connections, channels: connectionStats.channels })
+      : t("nav.summaryNone")
+    : t("nav.pageSubtitle");
+
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: theme.colors.surface0 }}
       contentContainerStyle={{ padding: compact ? 12 : 20, gap: 12, width: "100%", maxWidth: 960, alignSelf: "center" }}
     >
-      <Text accessibilityRole="header" style={{ color: theme.colors.foreground, fontSize: 20, fontWeight: 600 }}>
-        {t("nav.pageTitle")}
-      </Text>
-      <Text style={{ color: theme.colors.foregroundMuted }}>{t("nav.pageSubtitle")}</Text>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "flex-start",
+          justifyContent: "space-between",
+          gap: 12,
+          flexWrap: "wrap",
+        }}
+      >
+        <View style={{ flex: 1, minWidth: 220, gap: 4 }}>
+          <Text accessibilityRole="header" style={{ color: theme.colors.foreground, fontSize: 20, fontWeight: 600 }}>
+            {t("nav.pageTitle")}
+          </Text>
+          <Text style={{ color: theme.colors.foregroundMuted }}>{subtitle}</Text>
+        </View>
+        <PushButton
+          theme={theme}
+          label={t("nav.pluginSettings")}
+          onPress={() => client.openSettings("im-settings")}
+        />
+      </View>
       {list.error ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.statusDanger, flexShrink: 1 }}>
@@ -1015,35 +1110,20 @@ export function ImScreen({ theme, layout, client }: PluginScreenProps & { client
       ) : null}
       {list.result ? (
         <SettingsCard>
-          {CHANNEL_LIST.map((spec) => {
+          {orderedChannels.map((spec) => {
             const connections = list.result?.channels.find((entry) => entry.channel === spec.id)?.connections ?? [];
             const activeCount = connections.filter((view) => view.running).length;
-            const copy = channelCopy(locale, spec.id);
             const statusLabel = connections.length
               ? t("channel.online", { online: activeCount, total: connections.length })
               : t("channel.notConnected");
             return (
-              <Pressable
+              <ChannelRow
                 key={spec.id}
-                accessibilityRole="button"
-                accessibilityLabel={t("channel.rowLabel", { channel: copy.title, status: statusLabel })}
+                theme={theme}
+                spec={spec}
+                statusLabel={statusLabel}
                 onPress={() => setOpenChannel(spec.id)}
-                style={({ pressed }) => ({
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 10,
-                  paddingVertical: 12,
-                  minHeight: 44,
-                  opacity: pressed ? 0.7 : 1,
-                })}
-              >
-                <Icon name={spec.icon} size={18} color={theme.colors.foregroundMuted} />
-                <Text style={{ color: theme.colors.foreground, flex: 1 }} numberOfLines={1}>
-                  {copy.title}
-                </Text>
-                <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12 }}>{statusLabel}</Text>
-                <Text style={{ color: theme.colors.foregroundMuted }}>›</Text>
-              </Pressable>
+              />
             );
           })}
         </SettingsCard>

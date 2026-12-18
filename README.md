@@ -76,11 +76,11 @@ Saving a new destination automatically migrates per-conversation bindings that f
 - Timeout re-delivery: on wait timeout the task keeps running and the result is re-delivered to the original conversation (explicit failures retry at most three times; ambiguous outcomes are never retried).
 - Agent clarification questions are forwarded to the IM chat; reply with an option number to answer on the user's behalf.
 
-## Global settings
+## Bot settings
 
-Image input limits (original size cap / per-image model cap / total cap / count), attachment retention, busy behavior (queue or steer), deferred re-delivery wait window.
+Image input limits (original size cap / per-image model cap / total cap / count), attachment retention, busy behavior (queue or steer), delayed re-delivery wait window.
 
-Edit them in **Settings → Plugins → IM** (contributed plugin settings screen); the IM sidebar screen is focused on channels and connections.
+Edit them in **Settings → Plugins → IM** (tabs **Bot settings** / **Language**), or open the same settings with the **Plugin settings** button on the IM sidebar screen. The sidebar screen is focused on channels and connections; Language is a per-device preference (Auto / English / 简体中文) that applies immediately.
 
 ## Docs
 
