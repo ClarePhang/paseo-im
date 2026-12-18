@@ -279,7 +279,7 @@ PASEO_HOME=$T paseo daemon stop --home $T
 
 **根因**：`PushButton` 宽度 = 文本宽度 + 固定 padding（无 `minWidth`）；footer 内部是 `justifyContent: space-between` + 反馈文本 `flexGrow: 1`，按钮组右对齐。翻译后按钮文本宽度变化 → 按钮组总宽变化 → 右边缘固定时整组左移。
 
-**修复**：`client/controls.tsx` 的 `PushButton` 增加可选 `minWidth`；`client/settings-screen.tsx` footer 按钮组 `flexShrink: 0`，`Save` `minWidth: 88`、`Discard` `minWidth: 160`（覆盖英文最长文案），使中英文按钮组宽度一致。
+**修复**：`client/controls.tsx` 的 `PushButton` 增加可选 `minWidth`；`client/settings-screen.tsx` footer 按钮组 `flexShrink: 0`，`Save` `minWidth: 88`、`Discard` `minWidth: 160`（覆盖英文最长文案），使中英文按钮组宽度一致。2026-12-18 进一步把该操作栏从底部前置到内容上方，避免用户错过保存；`minWidth` 固定策略保留。
 
 **验证**：`app.paseo.sh` 1440×900 实测 EN/ZH 坐标完全一致：Save `{x:1084,y:846,w:88,h:44}`、Discard `{x:1180,y:846,w:160,h:44}`、按钮组 `{x:1084,w:256}`；无 console error。
 

@@ -251,3 +251,12 @@ net.setDefaultAutoSelectFamily(false);
 - `wecom-app`：在 WeCom SVG 基础上叠加蓝底应用网格角标，区分企业微信与企业微信应用；WeCom SVG 提取为共享常量，去掉重复字符串。
 - 测试补充：每个渠道尺寸在 16–26px、未知渠道尺寸 fallback、`wecom-app` 与 `wecom` SVG 不同且仍通过 `findSvgIconProblem`。
 - 验证：`npm run check:all` 全绿；本地 Web UI 实测 12 渠道渲染宽度与尺寸映射一致（Feishu 25、DingTalk 21、WeCom app 20 且含 5 个角标 rect、其余 18/19），无 console error；截图目视无裁切/重叠，wecom-app 与 wecom 可区分。
+
+## 设置页 Save/Discard 前置（2026-12-18）
+
+- `client/settings-screen.tsx`：Global settings 操作栏从底部 `position: sticky; bottom: 0` 移到内容上方 `position: sticky; top: 0` 固定栏（位于 `ScrollView` 之前），Save/Discard 进入页面即见且滚动时固定在顶部；内容底部 `paddingBottom` 从 110 降为 24（compact 20）。
+- 保留 `PushButton` `minWidth`（Save 88 / Discard 160）与按钮组 `flexShrink: 0`，中英文坐标一致性不回退；feedback 文本仍在操作栏左侧。
+- 验证（本地 Web UI daemon 0.21.6，无头 Chromium 1440×900 / 1440×500）：
+  - 1440×900：EN 与 ZH 操作栏均位于内容上方，Save `{x:1084,y:270,w:88,h:44}`、Discard `{x:1180,y:270,w:160,h:44}` 完全一致；分区标题 y=345、首个输入 y=395（EN）/400.5（ZH），操作栏高于内容。
+  - 1440×500：`settings-detail-scroll-body` 滚动至 scrollTop=400 时 Save 仍停留在 y=46（容器 y=36 + 10px padding），分区标题已滚出（y=-55），前置操作栏保持可见。
+  - 交互：编辑后显示 Unsaved changes / 未保存且 Save 可用；Discard 重置输入并清除未保存状态，无草稿时 Save 禁用；无 console error。

@@ -2,7 +2,7 @@ import type { PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { useSettings } from "@getpaseo/plugin/client";
 import { SettingsCard, SettingsInput, SettingsSection, SettingsSelect } from "@getpaseo/plugin/client/ui";
 import { useEffect, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View, type ViewStyle } from "react-native";
 import { imSettings, type ImSettings } from "../shared/settings.ts";
 import { useImI18n, type LocalePreference } from "./i18n.ts";
 import { useLocalePreference } from "./locale-preference.ts";
@@ -193,51 +193,15 @@ function GlobalSettingsForm({
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.surface0 }}>
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{
-          padding: layout.compact ? 12 : 20,
-          paddingBottom: 110,
-          gap: 12,
-          width: "100%",
-          maxWidth: 960,
-          alignSelf: "center",
-        }}
-      >
-        <SettingsSection title={t("settings.imagesTitle")}>
-          <SettingsCard>{renderInputs(IMAGE_FIELDS)}</SettingsCard>
-        </SettingsSection>
-        <SettingsSection title={t("settings.flowTitle")}>
-          <SettingsCard>
-            <SettingsSelect
-              label={t("settings.busyBehavior")}
-              hint={t("settings.busyBehaviorHint")}
-              value={busyMode}
-              disabled={disabled}
-              options={[
-                { value: "queue", label: t("settings.busyQueue") },
-                { value: "steer", label: t("settings.busySteer") },
-              ]}
-              onValueChange={(value) => {
-                setBusyMode(value as "queue" | "steer");
-                if (outcome) setOutcome(null);
-              }}
-            />
-            {renderInputs(FLOW_FIELDS)}
-          </SettingsCard>
-        </SettingsSection>
-      </ScrollView>
       <View
-        style={
-          {
-            position: "sticky",
-            bottom: 0,
-            zIndex: 20,
-            borderTopWidth: 1,
-            borderTopColor: theme.colors.border,
-            backgroundColor: theme.colors.surface0,
-          } as any
-        }
+        style={{
+          zIndex: 20,
+          borderBottomWidth: 1,
+          borderBottomColor: theme.colors.border,
+          backgroundColor: theme.colors.surface0,
+          // RN ViewStyle omits web sticky positioning; the host scroll container needs it.
+          ...({ position: "sticky", top: 0 } as unknown as ViewStyle),
+        }}
       >
         <View
           style={{
@@ -287,6 +251,40 @@ function GlobalSettingsForm({
           </View>
         </View>
       </View>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{
+          padding: layout.compact ? 12 : 20,
+          paddingBottom: layout.compact ? 20 : 24,
+          gap: 12,
+          width: "100%",
+          maxWidth: 960,
+          alignSelf: "center",
+        }}
+      >
+        <SettingsSection title={t("settings.imagesTitle")}>
+          <SettingsCard>{renderInputs(IMAGE_FIELDS)}</SettingsCard>
+        </SettingsSection>
+        <SettingsSection title={t("settings.flowTitle")}>
+          <SettingsCard>
+            <SettingsSelect
+              label={t("settings.busyBehavior")}
+              hint={t("settings.busyBehaviorHint")}
+              value={busyMode}
+              disabled={disabled}
+              options={[
+                { value: "queue", label: t("settings.busyQueue") },
+                { value: "steer", label: t("settings.busySteer") },
+              ]}
+              onValueChange={(value) => {
+                setBusyMode(value as "queue" | "steer");
+                if (outcome) setOutcome(null);
+              }}
+            />
+            {renderInputs(FLOW_FIELDS)}
+          </SettingsCard>
+        </SettingsSection>
+      </ScrollView>
     </View>
   );
 }
