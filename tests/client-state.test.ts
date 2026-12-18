@@ -13,12 +13,14 @@ import {
   clearSettingsFormDraft,
   readSettingsFormDraft,
   writeSettingsFormDraft,
+  type SettingsFormDraft,
 } from "../client/settings-draft-store.ts";
 import {
   NUMERIC_FIELDS,
   applySettingsDraft,
   dirtySettingsFields,
   isNumericDraftDirty,
+  sameSettingsValues,
   validateSettingsDrafts,
   type NumericKey,
 } from "../client/settings-diff.ts";
@@ -39,6 +41,9 @@ test("settings draft：脏字段判断与仅覆盖编辑字段的 payload", () =
   const withBusy = applySettingsDraft(base, [], {}, "steer");
   assert.equal(withBusy.busyMode, "steer");
   assert.equal(withBusy.imageMaxDownloadMb, base.imageMaxDownloadMb);
+  assert.equal(sameSettingsValues(base, { ...base }), true);
+  assert.equal(sameSettingsValues(base, withBusy), false);
+  assert.equal(sameSettingsValues(base, { ...base, imageMaxCount: base.imageMaxCount + 1 }), false);
 });
 
 test("connection-state：stableStringify 与保存响应核对", () => {
@@ -161,18 +166,25 @@ test("channel-list：连接摘要、已接入优先排序、必填校验", () =>
   assert.deepEqual(missingRequiredFields(telegram, { botToken: "token-abc" }), []);
 });
 
-test("settings draft store：写入/读取/清理", () => {
+test("settings draft store：写入/读取/清理并按 host 隔离", () => {
   clearSettingsFormDraft();
-  assert.equal(readSettingsFormDraft(), null);
+  assert.equal(readSettingsFormDraft("host-a"), null);
   const base = imSettings.schema.parse({});
   const draft = {
     base: { values: base, revision: "rev-1" },
     drafts: { imageMaxDownloadMb: "31" },
     busyMode: "queue" as const,
     conflict: false,
-  } as unknown as NonNullable<ReturnType<typeof readSettingsFormDraft>>;
-  writeSettingsFormDraft(draft);
-  assert.deepEqual(readSettingsFormDraft(), draft);
+  } as unknown as SettingsFormDraft;
+  writeSettingsFormDraft("host-a", draft);
+  assert.deepEqual(readSettingsFormDraft("host-a"), draft);
+  assert.equal(readSettingsFormDraft("host-b"), null);
+  writeSettingsFormDraft("host-b", { ...draft, drafts: { ...draft.drafts, imageMaxDownloadMb: "32" } });
+  assert.equal(readSettingsFormDraft("host-a")?.drafts.imageMaxDownloadMb, "31");
+  assert.equal(readSettingsFormDraft("host-b")?.drafts.imageMaxDownloadMb, "32");
+  clearSettingsFormDraft("host-a");
+  assert.equal(readSettingsFormDraft("host-a"), null);
+  assert.equal(readSettingsFormDraft("host-b")?.drafts.imageMaxDownloadMb, "32");
   clearSettingsFormDraft();
-  assert.equal(readSettingsFormDraft(), null);
+  assert.equal(readSettingsFormDraft("host-b"), null);
 });

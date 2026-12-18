@@ -1,4 +1,5 @@
-import type { ImTranslate, ServerErrorKey } from "./i18n.ts";
+import { CHANNEL_LIST } from "../shared/channels.ts";
+import { CHANNEL_RESOURCE_KEY, type ImTranslate, type ServerErrorKey } from "./i18n.ts";
 
 /** Strip the host RPC wrapper so UI errors show the plugin's own message. */
 export function cleanErrorMessage(raw: string): string {
@@ -33,7 +34,7 @@ export interface MatchedServerError {
  * so the canonical server messages are matched here and translated on the
  * client with a safe fallback to the original text.
  */
-const RULES: readonly {
+export const SERVER_ERROR_RULES: readonly {
   pattern: RegExp;
   match: (found: RegExpExecArray) => MatchedServerError;
 }[] = [
@@ -64,6 +65,10 @@ const RULES: readonly {
   { pattern: /^尚未配置消息去向：/, match: () => ({ key: "destinationNotConfigured" }) },
   { pattern: /^所选的 Paseo 聊天当前不可用（可能已归档）。$/, match: () => ({ key: "linkedChatUnavailable" }) },
   { pattern: /^关联的 Paseo 聊天当前不可用。$/, match: () => ({ key: "linkedChatUnavailableShort" }) },
+  {
+    pattern: /^关联的 Paseo 聊天无法恢复，请先在 Paseo 中检查其提供方与工作区：([\s\S]*)$/,
+    match: (found) => ({ key: "linkedChatRestoreFailed", params: { reason: found[1]!.trim() } }),
+  },
   { pattern: /^该 Paseo 聊天已绑定其他 IM 会话。/ , match: () => ({ key: "chatAlreadyBound" }) },
   { pattern: /^所选工作区不可用（可能已归档）。$/, match: () => ({ key: "workspaceUnavailable" }) },
   { pattern: /^无法在该工作区创建新的 IM 会话聊天/, match: () => ({ key: "workspaceCreateArchived" }) },
@@ -76,9 +81,19 @@ const RULES: readonly {
   { pattern: /^任务需要在 Paseo 中处理，请打开 Paseo 查看详情。$/, match: () => ({ key: "taskNeedsAttention" }) },
 ];
 
+/** Map shared field labels (which server validation inserts into errors) to i18n keys. */
+const SHARED_FIELD_LABEL_KEYS = new Map<string, string>();
+for (const spec of CHANNEL_LIST) {
+  for (const field of spec.fields) {
+    if (!SHARED_FIELD_LABEL_KEYS.has(field.label)) {
+      SHARED_FIELD_LABEL_KEYS.set(field.label, `channels.${CHANNEL_RESOURCE_KEY[spec.id]}.fields.${field.key}.label`);
+    }
+  }
+}
+
 export function matchServerError(message: string): MatchedServerError | null {
   const cleaned = cleanErrorMessage(message);
-  for (const rule of RULES) {
+  for (const rule of SERVER_ERROR_RULES) {
     const found = rule.pattern.exec(cleaned);
     if (found) return rule.match(found);
   }
@@ -94,6 +109,10 @@ export function translateErrorMessage(t: ImTranslate, message: string): string {
   if (!matched.params) return tr(key);
   const params = { ...matched.params };
   if (matched.key === "daemonConnectFailed" && params.reason === "超时") params.reason = tr("errors.timeout");
+  if (matched.key === "missingField" && typeof params.field === "string") {
+    const labelKey = SHARED_FIELD_LABEL_KEYS.get(params.field);
+    if (labelKey) params.field = tr(labelKey);
+  }
   return tr(key, params);
 }
 

@@ -1,6 +1,6 @@
 import type { PluginClientContext, PluginScreenProps } from "@getpaseo/plugin/client";
 import { Icon, SettingsAction, SettingsCard, SettingsInput, SettingsRow, SettingsSection, SettingsSelect, SettingsSwitch } from "@getpaseo/plugin/client/ui";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import {
   choicesRpc,
@@ -484,6 +484,7 @@ function ConnectionDetail({
   const [pendingConfirm, setPendingConfirm] = useState<ConfirmState | null>(null);
   const [nameResetKey, setNameResetKey] = useState(0);
   const [revision, setRevision] = useState(config.revision);
+  const lastPropRevisionRef = useRef(config.revision);
   const spec = CHANNEL_LIST.find((entry) => entry.id === config.channel)!;
   const copy = channelCopy(locale, spec.id);
   const status = statusText(view);
@@ -499,9 +500,14 @@ function ConnectionDetail({
   // External/polling updates apply only while the form is clean; dirty local
   // edits keep the draft and save against the last loaded revision so the host
   // reports a conflict instead of silently overwriting another client.
+  // The save response already sets local state/revision ahead of the async
+  // list refresh, so only a newer prop revision may replace it.
   useEffect(() => {
-    if (config.revision === revision) return;
+    if (config.revision === lastPropRevisionRef.current) return;
     if (dirty) return;
+    if (config.revision < revision) return;
+    lastPropRevisionRef.current = config.revision;
+    if (config.revision === revision) return;
     const nextBindings = config.bindings as Record<string, Target>;
     setName(config.name);
     setEnabled(config.enabled);
@@ -555,6 +561,7 @@ function ConnectionDetail({
       setBindings(saved.bindings);
       setPolicy(saved.policy);
       setRevision(saved.revision);
+      lastPropRevisionRef.current = saved.revision;
       setBaseline(saved.snapshot);
       setNameResetKey((key) => key + 1);
       setFeedback({ tone: "ok", text: t("detail.saved") });
@@ -687,7 +694,8 @@ function ConnectionDetail({
             <SettingsInput
               key={`name-${nameResetKey}`}
               label={t("detail.name")}
-              initialValue={config.name}
+              initialValue={name}
+              disabled={busy}
               onChangeText={(value) => {
                 setName(value);
                 clearFeedback();
@@ -696,6 +704,7 @@ function ConnectionDetail({
             <SettingsSwitch
               label={t("detail.receiveMessages")}
               value={enabled}
+              disabled={busy}
               onValueChange={(value) => {
                 setEnabled(value);
                 clearFeedback();
@@ -732,6 +741,7 @@ function ConnectionDetail({
             <SettingsSelect
               label={t("detail.scope")}
               value={scope}
+              disabled={busy}
               options={scopeOptions}
               onValueChange={(value) => {
                 setScope(value);
@@ -762,6 +772,7 @@ function ConnectionDetail({
               theme={theme}
               choices={choices}
               target={currentTarget}
+              disabled={busy}
               onChange={(next) => {
                 clearFeedback();
                 if (scope === "default") setTarget(next);
@@ -780,6 +791,7 @@ function ConnectionDetail({
           <PolicyEditor
             key={`policy-${nameResetKey}`}
             policy={policy}
+            disabled={busy}
             onChange={(next) => {
               setPolicy(next);
               clearFeedback();

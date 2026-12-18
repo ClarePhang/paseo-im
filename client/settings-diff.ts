@@ -124,3 +124,7 @@ export function applySettingsDraft(
   if (busyMode !== base.busyMode) payload.busyMode = busyMode;
   return payload;
 }
+
+export function sameSettingsValues(left: ImSettings, right: ImSettings): boolean {
+  return left.busyMode === right.busyMode && NUMERIC_FIELDS.every((field) => left[field.key] === right[field.key]);
+}

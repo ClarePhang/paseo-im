@@ -8,16 +8,17 @@ export interface SettingsFormDraft {
   conflict: boolean;
 }
 
-let current: SettingsFormDraft | null = null;
+const draftsByHost = new Map<string, SettingsFormDraft>();
 
-export function readSettingsFormDraft(): SettingsFormDraft | null {
-  return current;
+export function readSettingsFormDraft(hostId: string): SettingsFormDraft | null {
+  return draftsByHost.get(hostId) ?? null;
 }
 
-export function writeSettingsFormDraft(draft: SettingsFormDraft): void {
-  current = draft;
+export function writeSettingsFormDraft(hostId: string, draft: SettingsFormDraft): void {
+  draftsByHost.set(hostId, draft);
 }
 
-export function clearSettingsFormDraft(): void {
-  current = null;
+export function clearSettingsFormDraft(hostId?: string): void {
+  if (hostId === undefined) draftsByHost.clear();
+  else draftsByHost.delete(hostId);
 }

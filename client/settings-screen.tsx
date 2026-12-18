@@ -1,7 +1,7 @@
 import type { PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { useSettings } from "@getpaseo/plugin/client";
 import { SettingsCard, SettingsInput, SettingsSection, SettingsSelect } from "@getpaseo/plugin/client/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ScrollView, Text, View, type ViewStyle } from "react-native";
 import { imSettings, type ImSettings } from "../shared/settings.ts";
 import { useImI18n, type LocalePreference } from "./i18n.ts";
@@ -13,6 +13,7 @@ import {
   NUMERIC_FIELDS,
   applySettingsDraft,
   dirtySettingsFields,
+  sameSettingsValues,
   validateSettingsDrafts,
   type NumericKey,
 } from "./settings-diff.ts";
@@ -36,6 +37,7 @@ type SettingsOutcome =
 function GlobalSettingsForm({
   theme,
   layout,
+  hostId,
   values,
   revision,
   saving,
@@ -44,6 +46,7 @@ function GlobalSettingsForm({
 }: {
   theme: PluginSurfaceProps["theme"];
   layout: PluginSurfaceProps["layout"];
+  hostId: string;
   values: ImSettings;
   revision: string;
   saving: boolean;
@@ -53,7 +56,7 @@ function GlobalSettingsForm({
   const { t } = useImI18n();
   const draftsFrom = (source: ImSettings) =>
     Object.fromEntries(NUMERIC_FIELDS.map((field) => [field.key, String(source[field.key])])) as Record<NumericKey, string>;
-  const storedDraft = readSettingsFormDraft();
+  const storedDraft = readSettingsFormDraft(hostId);
   const [base, setBase] = useState<{ values: ImSettings; revision: string }>(
     () => storedDraft?.base ?? { values, revision },
   );
@@ -65,6 +68,7 @@ function GlobalSettingsForm({
   const [submitting, setSubmitting] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const [conflict, setConflict] = useState(storedDraft?.conflict ?? false);
+  const selfSaveRef = useRef<{ revision: string; values: ImSettings } | null>(null);
 
   const validation = validateSettingsDrafts(drafts);
   const parsed = validation.parsed;
@@ -91,6 +95,25 @@ function GlobalSettingsForm({
   // other client's change.
   useEffect(() => {
     if (revision === base.revision) return;
+    const selfSave = selfSaveRef.current;
+    if (
+      selfSave &&
+      selfSave.revision === base.revision &&
+      sameSettingsValues(selfSave.values, base.values) &&
+      sameSettingsValues(values, selfSave.values)
+    ) {
+      // Host acknowledgement of our own save: adopt the new revision without
+      // resetting local edits or clearing the "saved" confirmation.
+      selfSaveRef.current = null;
+      setBase((current) => ({ ...current, revision }));
+      setConflict(false);
+      if (!dirty) {
+        setDrafts(draftsFrom(values));
+        setBusyMode(values.busyMode);
+      }
+      return;
+    }
+    if (selfSave) selfSaveRef.current = null;
     if (dirty) {
       setConflict(true);
       return;
@@ -101,16 +124,16 @@ function GlobalSettingsForm({
     setResetKey((key) => key + 1);
     setConflict(false);
     setOutcome(null);
-  }, [revision, values, base.revision, drafts, busyMode]);
+  }, [revision, values, base.revision, base.values, drafts, busyMode, dirty]);
 
-  // Preserve dirty drafts across host tab switches / remounts in this client session.
+  // Preserve dirty drafts across host tab switches / remounts, scoped per host.
   useEffect(() => {
     if (dirty || conflict) {
-      writeSettingsFormDraft({ base, drafts, busyMode, conflict });
+      writeSettingsFormDraft(hostId, { base, drafts, busyMode, conflict });
     } else {
-      clearSettingsFormDraft();
+      clearSettingsFormDraft(hostId);
     }
-  }, [base, drafts, busyMode, conflict, dirty]);
+  }, [hostId, base, drafts, busyMode, conflict, dirty]);
 
   const reloadLatest = () => {
     setBase({ values, revision });
@@ -119,6 +142,7 @@ function GlobalSettingsForm({
     setResetKey((key) => key + 1);
     setConflict(false);
     setOutcome(null);
+    clearSettingsFormDraft(hostId);
   };
 
   const feedbackTone: "ok" | "error" | null =
@@ -156,12 +180,18 @@ function GlobalSettingsForm({
     try {
       const ok = await save(payload, targetRevision);
       if (ok) {
+        selfSaveRef.current = { revision: targetRevision, values: payload };
         setBase({ values: payload, revision: targetRevision });
+        setDrafts(draftsFrom(payload));
+        setBusyMode(payload.busyMode);
         setOutcome({ kind: "saved" });
+        clearSettingsFormDraft(hostId);
       } else {
+        selfSaveRef.current = null;
         setOutcome({ kind: "failed" });
       }
     } catch (cause) {
+      selfSaveRef.current = null;
       setOutcome({ kind: "error", text: rawErrorMessage(cause) });
     } finally {
       setSubmitting(false);
@@ -173,6 +203,7 @@ function GlobalSettingsForm({
     setBusyMode(base.values.busyMode);
     setResetKey((key) => key + 1);
     setOutcome(null);
+    clearSettingsFormDraft(hostId);
   };
 
   const renderInputs = (fields: readonly (typeof NUMERIC_FIELDS)[number][]) =>
@@ -292,9 +323,11 @@ function GlobalSettingsForm({
 function GlobalSettingsSection({
   theme,
   layout,
+  hostId,
 }: {
   theme: PluginSurfaceProps["theme"];
   layout: PluginSurfaceProps["layout"];
+  hostId: string;
 }) {
   const { t } = useImI18n();
   const settings = useSettings(imSettings);
@@ -326,6 +359,7 @@ function GlobalSettingsSection({
     <GlobalSettingsForm
       theme={theme}
       layout={layout}
+      hostId={hostId}
       values={settings.values}
       revision={settings.revision}
       saving={settings.saving}
@@ -357,8 +391,8 @@ function LanguageSection({ theme }: { theme: PluginSurfaceProps["theme"] }) {
   );
 }
 
-export function ImSettingsScreen({ theme, layout }: PluginSurfaceProps) {
-  return <GlobalSettingsSection theme={theme} layout={layout} />;
+export function ImSettingsScreen({ theme, layout, host }: PluginSurfaceProps) {
+  return <GlobalSettingsSection theme={theme} layout={layout} hostId={host.id} />;
 }
 
 export function ImLanguageScreen({ theme, layout }: PluginSurfaceProps) {

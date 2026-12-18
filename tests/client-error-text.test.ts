@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { imMessages, type ImTranslate } from "../client/i18n.ts";
-import { cleanErrorMessage, localizedError, matchServerError, rawErrorMessage, translateErrorMessage } from "../client/error-text.ts";
+import { cleanErrorMessage, localizedError, matchServerError, rawErrorMessage, SERVER_ERROR_RULES, translateErrorMessage, type MatchedServerError } from "../client/error-text.ts";
 
 function flatten(value: unknown, prefix = "", out = new Map<string, string>()): Map<string, string> {
   for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
@@ -69,6 +69,15 @@ test("错误翻译：英文/中文输出与未知错误回落", () => {
   assert.equal(translateErrorMessage(en, "无法连接本地 Paseo daemon：超时"), "Could not connect to the local Paseo daemon: timeout");
   assert.equal(translateErrorMessage(en, "任务执行失败：boom"), "Task failed: boom");
   assert.equal(translateErrorMessage(zh, "任务执行失败：boom"), "任务执行失败：boom");
+  assert.equal(
+    translateErrorMessage(en, "关联的 Paseo 聊天无法恢复，请先在 Paseo 中检查其提供方与工作区：provider unavailable"),
+    "Could not restore the linked Paseo chat. Check its provider and workspace in Paseo: provider unavailable",
+  );
+  assert.equal(translateErrorMessage(en, "缺少必填字段：企业 ID"), "Missing required field: Corp ID");
+  assert.equal(translateErrorMessage(en, "缺少必填字段：密码"), "Missing required field: Password");
+  assert.equal(translateErrorMessage(en, "缺少必填字段：App Secret"), "Missing required field: App Secret");
+  assert.equal(translateErrorMessage(zh, "缺少必填字段：企业 ID"), "缺少必填字段：企业 ID");
+  assert.equal(translateErrorMessage(zh, "缺少必填字段：App Secret"), "缺少必填字段：App Secret");
   assert.equal(localizedError(en, { userMessage: wrapped }), "Connection not found.");
   // Unknown server messages keep the cleaned original text as fallback.
   assert.equal(
@@ -82,7 +91,7 @@ test("服务端错误规则全覆盖：所有 catalog errors key 均能匹配并
   const zh = translator("zh-CN");
   const duplicateMessage =
     "已存在同渠道同名的启用连接「TG」（9a1b2c3d）；同渠道同名多实例会竞速同一渠道会话，请先改名或停用原连接。";
-  const fixtures: Array<{ message: string; expected: ReturnType<typeof matchServerError> }> = [
+  const fixtures: Array<{ message: string; expected: MatchedServerError | null }> = [
     { message: "连接不存在。", expected: { key: "connectionNotFound" } },
     { message: "连接不存在或渠道不匹配。", expected: { key: "connectionNotFoundOrMismatch" } },
     { message: "连接已停用，请先启用后再测试。", expected: { key: "connectionDisabledTest" } },
@@ -96,6 +105,7 @@ test("服务端错误规则全覆盖：所有 catalog errors key 均能匹配并
     { message: "连接已存在。", expected: { key: "connectionExists" } },
     { message: "设置已在其他客户端修改，请刷新后重试。", expected: { key: "revisionConflict" } },
     { message: "缺少必填字段：App Secret", expected: { key: "missingField", params: { field: "App Secret" } } },
+    { message: "缺少必填字段：企业 ID", expected: { key: "missingField", params: { field: "企业 ID" } } },
     { message: "该渠道无需扫码配对，请直接填写凭据。", expected: { key: "pairingNotNeeded" } },
     { message: "该渠道暂无已启用的连接，请先填写凭据连接。", expected: { key: "noEnabledConnection" } },
     { message: "该渠道有多个连接，请指定 connectionId 后再配对。", expected: { key: "multipleConnections" } },
@@ -107,6 +117,10 @@ test("服务端错误规则全覆盖：所有 catalog errors key 均能匹配并
     },
     { message: "所选的 Paseo 聊天当前不可用（可能已归档）。", expected: { key: "linkedChatUnavailable" } },
     { message: "关联的 Paseo 聊天当前不可用。", expected: { key: "linkedChatUnavailableShort" } },
+    {
+      message: "关联的 Paseo 聊天无法恢复，请先在 Paseo 中检查其提供方与工作区：provider unavailable",
+      expected: { key: "linkedChatRestoreFailed", params: { reason: "provider unavailable" } },
+    },
     {
       message: "该 Paseo 聊天已绑定其他 IM 会话。如需共享历史请在路由设置中显式开启，或另选聊天。",
       expected: { key: "chatAlreadyBound" },
@@ -139,4 +153,5 @@ test("服务端错误规则全覆盖：所有 catalog errors key 均能匹配并
     .map((key) => key.slice("errors.".length))
     .sort();
   assert.deepEqual([...seenKeys].sort(), catalogKeys);
+  assert.equal(SERVER_ERROR_RULES.length, catalogKeys.length, "every server error rule must map to a catalog key");
 });

@@ -120,6 +120,8 @@ test("pairingStatusLabel：已知状态翻译、未知状态回落与 detail 拼
   }) as unknown as Parameters<typeof pairingStatusLabel>[0];
   assert.equal(pairingStatusLabel(t, "ok"), "Paired");
   assert.equal(pairingStatusLabel(t, "failed", "boom"), "Failed: boom");
+  assert.equal(pairingStatusLabel(t, "none"), "Not started");
+  assert.equal(pairingStatusLabel(t, "toString"), "toString");
   assert.equal(pairingStatusLabel(t, "mystery"), "mystery");
 });
 

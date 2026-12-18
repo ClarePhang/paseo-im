@@ -31,6 +31,7 @@ export function statusText(connection: {
 }
 
 export const PAIRING_KEYS = {
+  none: "pairing.none",
   preparing: "pairing.preparing",
   pending: "pairing.pending",
   scanned: "pairing.scanned",
@@ -40,7 +41,7 @@ export const PAIRING_KEYS = {
 } as const;
 
 export function pairingStatusLabel(t: ImTranslate, status: string, detail?: string | null): string {
-  const key = status in PAIRING_KEYS ? PAIRING_KEYS[status as keyof typeof PAIRING_KEYS] : null;
+  const key = Object.hasOwn(PAIRING_KEYS, status) ? PAIRING_KEYS[status as keyof typeof PAIRING_KEYS] : null;
   const base = key ? t(key) : status;
   return detail ? `${base}: ${detail}` : base;
 }

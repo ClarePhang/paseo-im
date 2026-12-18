@@ -10,6 +10,7 @@ interface RouteEditorProps {
   theme: PluginSurfaceProps["theme"];
   choices: Choices | null;
   target: Target | null;
+  disabled?: boolean;
   onChange: (target: Target | null) => void;
 }
 
@@ -17,6 +18,7 @@ function AgentTargetEditor({
   theme,
   choices,
   target,
+  disabled,
   onChange,
 }: { target: Extract<Target, { kind: "agent" }> } & Omit<RouteEditorProps, "target"> & { target: Target }) {
   const { t } = useImI18n();
@@ -26,6 +28,7 @@ function AgentTargetEditor({
       <SettingsSelect
         label={t("route.paseoChat")}
         value={agentTarget?.agentId ?? ""}
+        disabled={disabled}
         options={(choices?.agents ?? []).map((agent) => ({ value: agent.id, label: agent.title }))}
         onValueChange={(agentId) =>
           onChange({ kind: "agent", agentId, sharedHistory: agentTarget?.sharedHistory ?? false })
@@ -35,6 +38,7 @@ function AgentTargetEditor({
         label={t("route.sharedHistory")}
         hint={t("route.sharedHistoryHint")}
         value={agentTarget?.sharedHistory ?? false}
+        disabled={disabled}
         onValueChange={(sharedHistory) => {
           if (agentTarget?.agentId) onChange({ kind: "agent", agentId: agentTarget.agentId, sharedHistory });
         }}
@@ -48,6 +52,7 @@ function WorkspaceTargetEditor({
   theme,
   choices,
   target,
+  disabled,
   onChange,
 }: { target: Extract<Target, { kind: "workspace" }> } & Omit<RouteEditorProps, "target"> & { target: Target }) {
   const { t } = useImI18n();
@@ -66,6 +71,7 @@ function WorkspaceTargetEditor({
       <SettingsSelect
         label={t("route.workspace")}
         value={workspaceTarget?.workspaceId ?? ""}
+        disabled={disabled}
         options={(choices?.workspaces ?? []).map((workspace) => ({ value: workspace.id, label: workspace.name }))}
         onValueChange={(workspaceId) =>
           onChange({
@@ -79,6 +85,7 @@ function WorkspaceTargetEditor({
         theme={theme}
         label={t("route.provider")}
         value={providerId ?? ""}
+        disabled={disabled}
         options={(choices?.providers ?? []).map((entry) => ({ value: entry.id, label: entry.label }))}
         onChange={(nextProviderId) => {
           if (!workspaceTarget) return;
@@ -100,6 +107,7 @@ function WorkspaceTargetEditor({
           theme={theme}
           label={t("route.model")}
           value={modelId ?? ""}
+          disabled={disabled}
           options={provider.models.map((entry) => ({ value: entry.id, label: entry.label }))}
           onChange={(nextModelId) => {
             if (!workspaceTarget) return;
@@ -120,6 +128,7 @@ function WorkspaceTargetEditor({
         <SettingsSelect
           label={t("route.mode")}
           value={profile?.modeId ?? ""}
+          disabled={disabled}
           options={[{ value: "", label: t("common.default") }, ...model.modes.map((mode) => ({ value: mode.id, label: mode.label }))]}
           onValueChange={(modeId) => {
             if (!workspaceTarget) return;
@@ -140,6 +149,7 @@ function WorkspaceTargetEditor({
         <SettingsSelect
           label={t("route.thinking")}
           value={profile?.thinkingOptionId ?? ""}
+          disabled={disabled}
           options={[{ value: "", label: t("common.default") }, ...model.thinking.map((option) => ({ value: option.id, label: option.label }))]}
           onValueChange={(thinkingOptionId) => {
             if (!workspaceTarget) return;
@@ -161,6 +171,7 @@ function WorkspaceTargetEditor({
         hint={t("route.systemPromptHint")}
         initialValue={profile?.systemPrompt ?? ""}
         placeholder={t("route.optional")}
+        disabled={disabled}
         onChangeText={(systemPrompt) => {
           if (!workspaceTarget) return;
           onChange({
@@ -182,7 +193,7 @@ function WorkspaceTargetEditor({
 
 /** Destination editor: bind an existing chat or create per-conversation agents
  * in a workspace, for the default route or one conversation override. */
-export function RouteEditor({ theme, choices, target, onChange }: RouteEditorProps) {
+export function RouteEditor({ theme, choices, target, disabled, onChange }: RouteEditorProps) {
   const { t } = useImI18n();
   const kind = target?.kind ?? "none";
   return (
@@ -190,6 +201,7 @@ export function RouteEditor({ theme, choices, target, onChange }: RouteEditorPro
       <SettingsSelect
         label={t("route.destinationType")}
         value={kind}
+        disabled={disabled}
         options={[
           { value: "none", label: t("route.none") },
           { value: "agent", label: t("route.agent") },
@@ -215,10 +227,10 @@ export function RouteEditor({ theme, choices, target, onChange }: RouteEditorPro
         }}
       />
       {target?.kind === "agent" ? (
-        <AgentTargetEditor theme={theme} choices={choices} target={target} onChange={onChange} />
+        <AgentTargetEditor theme={theme} choices={choices} target={target} disabled={disabled} onChange={onChange} />
       ) : null}
       {target?.kind === "workspace" ? (
-        <WorkspaceTargetEditor theme={theme} choices={choices} target={target} onChange={onChange} />
+        <WorkspaceTargetEditor theme={theme} choices={choices} target={target} disabled={disabled} onChange={onChange} />
       ) : null}
     </View>
   );
@@ -226,9 +238,11 @@ export function RouteEditor({ theme, choices, target, onChange }: RouteEditorPro
 
 export function PolicyEditor({
   policy,
+  disabled,
   onChange,
 }: {
   policy: Policy;
+  disabled?: boolean;
   onChange: (policy: Policy) => void;
 }) {
   const { t } = useImI18n();
@@ -237,6 +251,7 @@ export function PolicyEditor({
       <SettingsSelect
         label={t("policy.directMessages")}
         value={policy.directMessages}
+        disabled={disabled}
         options={[
           { value: "operators", label: t("policy.operatorsOnly") },
           { value: "everyone", label: t("policy.everyone") },
@@ -246,6 +261,7 @@ export function PolicyEditor({
       <SettingsSelect
         label={t("policy.groupTrigger")}
         value={policy.invocation}
+        disabled={disabled}
         options={[
           { value: "mentions", label: t("policy.mentions") },
           { value: "all", label: t("policy.allMessages") },
@@ -256,6 +272,7 @@ export function PolicyEditor({
         label={t("policy.groupRequesters")}
         hint={t("policy.groupRequestersHint")}
         value={policy.groupUsers}
+        disabled={disabled}
         options={[
           { value: "operators", label: t("policy.operatorsOnly") },
           { value: "admins", label: t("policy.groupAdmins") },
@@ -266,6 +283,7 @@ export function PolicyEditor({
       <SettingsSelect
         label={t("policy.groupAdmission")}
         value={policy.groupAdmission}
+        disabled={disabled}
         options={[
           { value: "approval", label: t("policy.admissionApproval") },
           { value: "operators", label: t("policy.admissionOperators") },
@@ -278,6 +296,7 @@ export function PolicyEditor({
         hint={t("policy.operatorsHint")}
         initialValue={policy.operators.join(", ")}
         placeholder={t("policy.operatorsPlaceholder")}
+        disabled={disabled}
         onChangeText={(text) =>
           onChange({
             ...policy,
@@ -300,12 +319,14 @@ export function OptionPicker({
   label,
   value,
   options,
+  disabled,
   onChange,
 }: {
   theme: { colors: { foreground: string; foregroundMuted: string; accent: string; accentForeground: string; surface1: string; border: string } };
   label: string;
   value: string;
   options: readonly { label: string; value: string }[];
+  disabled?: boolean;
   onChange: (value: string) => void;
 }) {
   const { t } = useImI18n();
@@ -316,9 +337,15 @@ export function OptionPicker({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
-        accessibilityState={{ expanded: open }}
+        accessibilityState={{ expanded: open, disabled }}
+        disabled={disabled}
         onPress={() => setOpen((prev) => !prev)}
-        style={({ pressed }) => ({ paddingVertical: 12, minHeight: 44, justifyContent: "center", opacity: pressed ? 0.7 : 1 })}
+        style={({ pressed }) => ({
+          paddingVertical: 12,
+          minHeight: 44,
+          justifyContent: "center",
+          opacity: disabled ? 0.5 : pressed ? 0.7 : 1,
+        })}
       >
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Text style={{ color: theme.colors.foreground, flex: 1 }}>{label}</Text>
@@ -353,6 +380,7 @@ export function OptionPicker({
                 accessibilityRole="button"
                 accessibilityLabel={option.label}
                 accessibilityState={{ selected: option.value === value }}
+                disabled={disabled}
                 onPress={() => {
                   onChange(option.value);
                   setOpen(false);

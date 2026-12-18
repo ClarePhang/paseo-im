@@ -77,6 +77,7 @@ const en = {
   pairing: {
     sectionTitle: "QR pairing",
     status: "Status",
+    none: "Not started",
     notStarted: "Not started",
     preparing: "Preparing…",
     pending: "Waiting for scan…",
@@ -177,9 +178,9 @@ const en = {
     imageMaxCount: "Images per message",
     imageMaxCountHint: "Maximum number of images accepted in one inbound message.",
     attachmentTtlHours: "Attachment retention",
-    attachmentTtlHoursHint: "Hours to keep downloaded media before cleanup. Use -1 to keep forever.",
+    attachmentTtlHoursHint: "Reserved retention setting in hours; automatic cleanup is not implemented yet. Use -1 for unlimited.",
     deferTimeoutMinutes: "Delayed result wait (minutes)",
-    deferTimeoutMinutesHint: "How long a finished result waits before being re-delivered.",
+    deferTimeoutMinutesHint: "How long to wait for the agent's answer before deferring result delivery (5–720 minutes).",
     busyBehavior: "When a task is busy",
     busyBehaviorHint: "What happens when a new message arrives while the agent is running.",
     busyQueue: "Queue",
@@ -217,6 +218,7 @@ const en = {
     destinationNotConfigured: "No message destination configured. Choose a chat or workspace for this conversation in Paseo → IM.",
     linkedChatUnavailable: "The selected Paseo chat is currently unavailable (it may be archived).",
     linkedChatUnavailableShort: "The linked Paseo chat is currently unavailable.",
+    linkedChatRestoreFailed: "Could not restore the linked Paseo chat. Check its provider and workspace in Paseo: {{reason}}",
     chatAlreadyBound: "This Paseo chat is already linked to another IM conversation. Enable shared history in routing settings, or pick another chat.",
     workspaceUnavailable: "The selected workspace is unavailable (it may be archived).",
     workspaceCreateArchived: "Could not create a new IM conversation chat in this workspace (an archived instance was returned). Check the workspace and try again.",
@@ -392,6 +394,7 @@ const zh: Resource = {
   pairing: {
     sectionTitle: "扫码配对",
     status: "状态",
+    none: "未开始配对",
     notStarted: "未开始",
     preparing: "准备中…",
     pending: "等待扫码…",
@@ -492,9 +495,9 @@ const zh: Resource = {
     imageMaxCount: "每条消息图片数上限",
     imageMaxCountHint: "单条入站消息允许的最大图片数量。",
     attachmentTtlHours: "附件保留",
-    attachmentTtlHoursHint: "下载附件在清理前保留的小时数；使用 -1 表示永久保留。",
+    attachmentTtlHoursHint: "预留的附件保留小时数；自动清理尚未实现，-1 表示永久保留。",
     deferTimeoutMinutes: "延迟结果补发等待 (分钟)",
-    deferTimeoutMinutesHint: "任务完成后结果等待补发的最长时间。",
+    deferTimeoutMinutesHint: "等待 agent 回答的最长时间，超时后转入延迟结果补发（5–720 分钟）。",
     busyBehavior: "忙时行为",
     busyBehaviorHint: "新消息在任务运行中到达时的处理",
     busyQueue: "排队",
@@ -532,6 +535,7 @@ const zh: Resource = {
     destinationNotConfigured: "尚未配置消息去向：请在 Paseo → IM 中为该会话选择聊天或工作区。",
     linkedChatUnavailable: "所选的 Paseo 聊天当前不可用（可能已归档）。",
     linkedChatUnavailableShort: "关联的 Paseo 聊天当前不可用。",
+    linkedChatRestoreFailed: "关联的 Paseo 聊天无法恢复，请先在 Paseo 中检查其提供方与工作区：{{reason}}",
     chatAlreadyBound: "该 Paseo 聊天已绑定其他 IM 会话。如需共享历史请在路由设置中显式开启，或另选聊天。",
     workspaceUnavailable: "所选工作区不可用（可能已归档）。",
     workspaceCreateArchived: "无法在该工作区创建新的 IM 会话聊天（重复返回已归档实例），请检查工作区后重试。",
@@ -640,7 +644,7 @@ export const imMessages = defineTranslations({
   resources: { en, "zh-CN": zh },
 });
 
-const CHANNEL_RESOURCE_KEY: Record<ChannelId, keyof typeof en.channels> = {
+export const CHANNEL_RESOURCE_KEY: Record<ChannelId, keyof typeof en.channels> = {
   telegram: "telegram",
   slack: "slack",
   discord: "discord",
@@ -672,14 +676,20 @@ export type LocalePreference = "auto" | "en" | "zh-CN";
 /** Selected plugin UI language ("auto" follows the host app locale). */
 export const LocalePreferenceContext = createContext<LocalePreference>("auto");
 
-function lookupCatalog(locale: string, key: string): string | undefined {
-  const catalog = /^zh/i.test(locale) ? zh : en;
-  let current: unknown = catalog;
-  for (const part of key.split(".")) {
-    if (!current || typeof current !== "object") return undefined;
-    current = (current as Record<string, unknown>)[part];
+function flattenCatalog(value: unknown, prefix = "", out = new Map<string, string>()): Map<string, string> {
+  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+    const path = prefix ? `${prefix}.${key}` : key;
+    if (typeof entry === "string") out.set(path, entry);
+    else if (entry && typeof entry === "object") flattenCatalog(entry, path, out);
   }
-  return typeof current === "string" ? current : undefined;
+  return out;
+}
+
+const EN_CATALOG = flattenCatalog(en);
+const ZH_CATALOG = flattenCatalog(zh);
+
+function lookupCatalog(locale: string, key: string): string | undefined {
+  return (/^zh/i.test(locale) ? ZH_CATALOG : EN_CATALOG).get(key);
 }
 
 /** Resolve and interpolate a message for an explicit locale (used by the local override). */
@@ -692,13 +702,24 @@ export function translateForLocale(locale: string, key: string, params?: Record<
   );
 }
 
+type ExplicitTranslator = (key: string, params?: Record<string, unknown>) => string;
+const EXPLICIT_TRANSLATORS = new Map<string, ExplicitTranslator>();
+
+function explicitTranslator(locale: string): ExplicitTranslator {
+  let translator = EXPLICIT_TRANSLATORS.get(locale);
+  if (!translator) {
+    translator = (key, params) => translateForLocale(locale, key, params);
+    EXPLICIT_TRANSLATORS.set(locale, translator);
+  }
+  return translator;
+}
+
 export function useImI18n() {
   const host = useTranslation(imMessages);
   const preference = useContext(LocalePreferenceContext);
   if (preference === "auto") return host;
   const locale = preference;
-  const t = ((key: string, ...args: unknown[]) =>
-    translateForLocale(locale, key, args[0] as Record<string, unknown> | undefined)) as typeof host.t;
+  const t = explicitTranslator(locale) as typeof host.t;
   return { locale, t };
 }
 
