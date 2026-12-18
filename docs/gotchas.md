@@ -271,7 +271,7 @@ PASEO_HOME=$T paseo daemon stop --home $T
 
 **修复**：slack 当日先改用宿主可解析的 `Hash` 临时兜底；2026-12-18 已按 §5.16 将全部渠道替换为品牌内联 SVG，删除了 Lucide 图标名 allowlist 测试。
 
-**验证**：`app.paseo.sh` 实机 12 渠道行均渲染图标（Slack `svg=1`）；`node --test tests/client-i18n.test.ts` 通过。
+**验证**：`app.paseo.sh` 实机 12 渠道行均渲染图标（Slack `svg=1`）；`node --test tests/client-channel-icons.test.ts tests/client-i18n.test.ts` 通过。
 
 ## 5.15 设置页双语切换后 Save / Discard 横向位置漂移
 
@@ -281,7 +281,7 @@ PASEO_HOME=$T paseo daemon stop --home $T
 
 **修复**：`client/controls.tsx` 的 `PushButton` 增加可选 `minWidth`；`client/settings-screen.tsx` footer 按钮组 `flexShrink: 0`，`Save` `minWidth: 88`、`Discard` `minWidth: 160`（覆盖英文最长文案），使中英文按钮组宽度一致。2026-12-18 进一步把该操作栏从底部前置到内容上方，避免用户错过保存；`minWidth` 固定策略保留。
 
-**验证**：`app.paseo.sh` 1440×900 实测 EN/ZH 坐标完全一致：Save `{x:1084,y:846,w:88,h:44}`、Discard `{x:1180,y:846,w:160,h:44}`、按钮组 `{x:1084,w:256}`；无 console error。
+**验证**：2026-12-18 操作栏从底部前置到内容上方后，`app.paseo.sh` 1440×900 实测 EN/ZH 坐标完全一致：Save `{x:1084,y:270,w:88,h:44}`、Discard `{x:1180,y:270,w:160,h:44}`、按钮组 `{x:1084,w:256}`；1440×500 滚动至 scrollTop=400 后 Save 固定于 y=46；无 console error。（前置前的底部坐标为 y=846，已随布局改造失效。）
 
 ## 5.16 渠道图标升级为品牌内联 SVG
 

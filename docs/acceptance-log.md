@@ -213,7 +213,7 @@ net.setDefaultAutoSelectFamily(false);
 
 - 设置校验抽纯函数：`client/settings-diff.ts` 导出 `NUMERIC_FIELDS`、`validateSettingsDrafts`、`dirtySettingsFields`、`applySettingsDraft`；`client/settings-screen.tsx` 使用 helper，错误码映射保留在 UI 层。
 - schema 同步守卫：`tests/client-state.test.ts` 对每个 numeric 字段校验 min/max 边界的接受与越界拒绝、integer 字段小数拒绝，确保客户端 `NUMERIC_FIELDS` 与 `shared/settings.ts` 边界一致。
-- 错误文本规则全覆盖：`tests/client-error-text.test.ts` 为全部 31 条规则补 fixture 与英/中翻译断言，并校验规则 key 集合等于 `imMessages.resources.en.errors`（排除 helper `timeout`）；补 `cleanErrorMessage` 无 `code=`/单独 `code=` 等分支。
+- 错误文本规则全覆盖：`tests/client-error-text.test.ts` 为全部服务端错误规则补 fixture（规则数量等于 catalog errors key 数量），并校验 fixture 命中的 `errors.*` key 集合等于 `imMessages.resources.en.errors`（排除 helper `timeout`），覆盖英/中翻译；补 `cleanErrorMessage` 无 `code=`/单独 `code=` 等分支。
 - 其他纯函数测试：
   - `client/channel-list.ts`（连接摘要、已接入优先排序、必填校验）并接入 `screen.tsx`；
   - `client/status.ts`（`PAIRING_KEYS`/`pairingStatusLabel` 移入并测试，bindings-only/paused+pending 优先级补用例）；
@@ -235,7 +235,7 @@ net.setDefaultAutoSelectFamily(false);
 - 方案归档：`docs/archive/channel-icons-plan.md`；新增 `client/channel-icons.ts`（12 渠道品牌 SVG + `channelIcon(channel, fallback)`），`client/screen.tsx` 改用 `<Icon icon={channelIcon(spec.id, spec.icon)} />`；`shared/channels.ts` 的 Lucide `icon` 保留为未知渠道 fallback。
 - 图标来源与声明：Simple Icons CC0（微信、QQ、Telegram、Discord、WhatsApp）；飞书、钉钉、企业微信、Slack、iMessage、Matrix 为内联识别矢量；来源与商标说明写入 `THIRD_PARTY_NOTICES.md`。单色用 `currentColor` 跟随宿主 `Icon color`，多色保留品牌色。
 - 测试：新增 `tests/client-channel-icons.test.ts`，对每个渠道断言宿主 `findSvgIconProblem` 通过、`viewBox` 存在、多图标无重复 `id`，并覆盖未知渠道 fallback；旧 Lucide 图标名 allowlist 测试删除。
-- 验证：`npm run check:all` 全绿（typecheck / 串行全量测试 / check:package / check:runtime / check:docs / 脱敏 / 文档链接守卫）；插件目录源 reload 后 `running / enabled`。
+- 验证：`npm run check:all` 全绿（typecheck / 并行全量测试 `npm test` / check:package / check:runtime / check:docs / 脱敏 / 文档链接守卫）；插件目录源 reload 后 `running / enabled`。
 - 实机验证（本机 daemon 0.21.6 本地 Web UI，1440×900 无头 Chromium，仅允许 `paseo-im` 插件）：IM 主屏 12 渠道行均渲染 1 个品牌 SVG（viewBox 与 12 渠道映射一致，无空白/回落）；多色图标计算填充为品牌色（飞书 `rgb(0, 214, 185)`、Slack `rgb(54, 197, 240)` 等）；单色图标 `currentColor` 计算填充与宿主 `color` 一致（`rgb(113, 113, 122)`）；截图目视 12 行均有图标；无 console error。
 - 未覆盖：未在真实连接行上复验（主 daemon 无连接，未写入数据）；深色/浅色主题切换由 `currentColor` 计算值覆盖，未单独做明暗主题截图对比；`wecom` 与 `wecom-app` 共用同一企业微信标识。
 
@@ -260,3 +260,12 @@ net.setDefaultAutoSelectFamily(false);
   - 1440×900：EN 与 ZH 操作栏均位于内容上方，Save `{x:1084,y:270,w:88,h:44}`、Discard `{x:1180,y:270,w:160,h:44}` 完全一致；分区标题 y=345、首个输入 y=395（EN）/400.5（ZH），操作栏高于内容。
   - 1440×500：`settings-detail-scroll-body` 滚动至 scrollTop=400 时 Save 仍停留在 y=46（容器 y=36 + 10px padding），分区标题已滚出（y=-55），前置操作栏保持可见。
   - 交互：编辑后显示 Unsaved changes / 未保存且 Save 可用；Discard 重置输入并清除未保存状态，无草稿时 Save 禁用；无 console error。
+
+## 审查修复 H1+M+L1–L7 与 app.paseo.sh WebUI 图文验收（2026-12-18，Paseo 0.21.6 + app.paseo.sh）
+
+- 审查修复 `83d581d`：H1 保存连接后旧 `config` prop 回滚已核对保存结果；M1 自身保存提示被 revision 同步清空；M2 保存中表单仍可编辑导致响应覆盖；M3 保存中卸载残留草稿；M4 草稿 store 按 `host.id` 隔离；M5 名称输入重挂载使用已核对 `name`；M6 补齐「关联的 Paseo 聊天无法恢复」文案规则与测试；L1 配对状态补 `none` 与 `Object.hasOwn`；L2 `missingField` 字段标签本地化；L3 附件保留/延迟补发文案对齐现状；L4 catalog 预扁平化 + translator 缓存；L6/L7 gotchas、status 与验收/设计文档对齐。
+- 验收脚本 `docs/webui-acceptance/accept.mjs` 默认面向 `https://app.paseo.sh/`，临时浏览器上下文使用中文宿主语言并逐个处理插件授权（仅允许 `paseo-im`，其余 18 个拒绝）；默认只读，`WEBUI_ALLOW_WRITE=1` 才创建无效 Telegram 连接走错误路径。
+- 实机结果（app.paseo.sh，Playwright）：13/13 PASS — 首屏加载、仅允许 paseo-im、侧栏 IM 入口、12 渠道列表、插件设置入口、Bot settings 分组、Bot settings / Language 双 tab、Save/Discard 可见、Telegram 表单、逐级返回渠道列表、iMessage macOS 提示、compact 视口、无未捕获控制台错误。随后加固授权弹窗等待逻辑，本地 WebUI（`http://127.0.0.1:6767/`）复跑 13/13 PASS；app.paseo.sh 二次复跑因代理连接中断未完成。
+- 截图：刷新 `docs/webui-acceptance/shots/02-im-screen*.png`、`02b-settings*.png`、`02c-language*.png`、`06-compact*.png`，新增 `07-plugin-auth*.png`；截图裁掉宿主侧栏与本机来源路径，授权弹窗 Host 值使用掩码。
+- 文档：新增中英双语图文指南 `docs/plugin-register.md` / `docs/en/plugin-register.md`；中英文 README 增加界面预览与推广图文入口；同步 `webui-acceptance.md`、`design.md`、`docs/README.md`、`docs/en/README.md` 图文与导航。
+- 未覆盖：默认只读验收未在真实连接上验证保存/冲突/Discard；WebUI 写入错误路径仅在设置 `WEBUI_ALLOW_WRITE=1` 时执行。

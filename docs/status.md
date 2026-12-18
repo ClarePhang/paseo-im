@@ -40,8 +40,9 @@
 | 设置页信息架构（Bot settings / Language） | 全局设置挤在主屏底部；语言偏好无入口 | 单屏堆叠、宿主单 settings screen 无 tab | `c2ba129` / `313a8af` / gotchas §5.15 |
 | Slack 渠道行图标缺失 | Slack 行空白，其余渠道正常 | Paseo 0.21.5 宿主 Lucide 无 `Slack` 图标名 | `069e9e2` / gotchas §5.14 |
 | 双语底部操作栏位置漂移 | 中文下 Save/Discard 横向偏移 84px | PushButton 宽度随文案变化 + 右对齐 | `313a8af` / gotchas §5.15 |
-| 渠道图标品牌化 | 渠道图标为通用 Lucide，与各 IM 品牌不一致 | 宿主品牌图标不在 Lucide 集，改用自建内联品牌 SVG + 单色渠道品牌 tint | gotchas §5.16 / `client/channel-icons.ts` |
-| 设置页 Save/Discard 注意力 | 保存/放弃栏在页面底部，用户可能错过 | 操作栏移至内容上方固定显示，中英文坐标仍一致 | `client/settings-screen.tsx` / acceptance-log |
+| 渠道图标品牌化 | 渠道图标为通用 Lucide，与各 IM 品牌不一致 | 宿主品牌图标不在 Lucide 集，改用自建内联品牌 SVG + 单色渠道品牌 tint | `4d4750a` / gotchas §5.16 / `client/channel-icons.ts` |
+| 设置页 Save/Discard 注意力 | 保存/放弃栏在页面底部，用户可能错过 | 操作栏移至内容上方固定显示，中英文坐标仍一致 | `e3757da` / gotchas §5.15 / [acceptance-log](./acceptance-log.md) |
+| WebUI 审查修复与图文验收 | 设置保存回滚、草稿跨 host、错误翻译缺口等 | 审查 H1+M+L1–L7 修复；app.paseo.sh 13/13 验收与截图刷新 | `83d581d` / [acceptance-log](./acceptance-log.md) / `docs/webui-acceptance/accept.mjs` |
 
 ## 3. 自测 / 验收命令集（全部无人工可跑）
 

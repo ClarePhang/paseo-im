@@ -164,7 +164,9 @@ media-inbox/                # 入站媒体临时区（TTL 清理）
 
 ## 6. Client 设计
 
-单 screen `im` + sidebar header item + Command Center item（id=`im`；设置快捷项 id=`im-settings` 已注册，但 Paseo 0.21.5 验收中未展示插件 Command Center 项，属 host-limited）+ 两个独立插件设置页（`addSettingsScreen`：id=`im-settings`「Bot settings」与 id=`im-language`「Language」；宿主在贡献 ≥2 个 settings screen 时渲染顶部 tab）。IM 主屏标题行有「插件设置」入口（`client.openSettings("im-settings")`）；副标题由连接数据生成空状态/连接摘要，已接入渠道优先排序；渠道行带 hover/focus 边框反馈。内容为渠道注册表驱动的通用 UI（`client/channels.ts`：每渠道 `{ id, title, icon, credentialFields[{key,label,secure,placeholder,help}], connectHint }`）：
+界面实拍（2026-12-18，`app.paseo.sh` / 本地 WebUI）：IM 主屏 [中文](./webui-acceptance/shots/02-im-screen.png) / [English](./webui-acceptance/shots/02-im-screen-en.png)；Bot settings [中文](./webui-acceptance/shots/02b-settings.png) / [English](./webui-acceptance/shots/02b-settings-en.png)；Language [中文](./webui-acceptance/shots/02c-language.png) / [English](./webui-acceptance/shots/02c-language-en.png)；compact [中文](./webui-acceptance/shots/06-compact.png)。自动验收脚本与图文清单见 [webui-acceptance.md](./webui-acceptance.md)，安装/授权图文见 [plugin-register.md](./plugin-register.md)。
+
+单 screen `im` + sidebar header item + Command Center item（id=`im`；设置快捷项 id=`im-settings` 已注册，但 Paseo 0.21.5 验收中未展示插件 Command Center 项，属 host-limited）+ 两个独立插件设置页（`addSettingsScreen`：id=`im-settings`「Bot settings」与 id=`im-language`「Language」；宿主在贡献 ≥2 个 settings screen 时渲染顶部 tab）。IM 主屏标题行有「插件设置」入口（`client.openSettings("im-settings")`）；副标题由连接数据生成空状态/连接摘要，已接入渠道优先排序；渠道行带 hover 背景与 focus 边框反馈。内容为渠道注册表驱动的通用 UI（`client/channels.ts`：每渠道 `{ id, title, icon, credentialFields[{key,label,secure,placeholder,help}], connectHint }`）：
 
 - 渠道分段列表（icon+连接数+状态色）→ 点开渠道的连接列表（desktop 260px 左栏 / compact `SettingsSelect`，paseo-telegram 同款）。
 - 连接表单：credentialFields 动态渲染（`SettingsInput secureTextEntry`）→ `im.connect`。
