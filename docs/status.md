@@ -40,6 +40,7 @@
 | 设置页信息架构（Bot settings / Language） | 全局设置挤在主屏底部；语言偏好无入口 | 单屏堆叠、宿主单 settings screen 无 tab | `c2ba129` / `313a8af` / gotchas §5.15 |
 | Slack 渠道行图标缺失 | Slack 行空白，其余渠道正常 | Paseo 0.21.5 宿主 Lucide 无 `Slack` 图标名 | `069e9e2` / gotchas §5.14 |
 | 双语底部操作栏位置漂移 | 中文下 Save/Discard 横向偏移 84px | PushButton 宽度随文案变化 + 右对齐 | `313a8af` / gotchas §5.15 |
+| 渠道图标品牌化 | 渠道图标为通用 Lucide，与各 IM 品牌不一致 | 宿主品牌图标不在 Lucide 集，改用自建内联品牌 SVG + 单色渠道品牌 tint | gotchas §5.16 / `client/channel-icons.ts` |
 
 ## 3. 自测 / 验收命令集（全部无人工可跑）
 

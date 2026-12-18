@@ -269,7 +269,7 @@ PASEO_HOME=$T paseo daemon stop --home $T
 
 **根因**：`shared/channels.ts` 给 Slack 用了 `icon: "Slack"`，但 Paseo 0.21.5 宿主 Web UI 的 Lucide 图标集不含 `Slack`（`Icon name=...` 查不到时静默不渲染）。`Index` 的 `PluginIcon` 类型只声明字符串/Lucide 名，不提供可用名称清单，编译期无法发现。
 
-**修复**：slack 改用宿主可解析的 `Hash`；`tests/client-i18n.test.ts` 增加渠道图标 allowlist 用例（当前宿主可用的 12 个图标名），防止再次引入宿主不存在的图标名。
+**修复**：slack 当日先改用宿主可解析的 `Hash` 临时兜底；2026-12-18 已按 §5.16 将全部渠道替换为品牌内联 SVG，删除了 Lucide 图标名 allowlist 测试。
 
 **验证**：`app.paseo.sh` 实机 12 渠道行均渲染图标（Slack `svg=1`）；`node --test tests/client-i18n.test.ts` 通过。
 
@@ -282,3 +282,13 @@ PASEO_HOME=$T paseo daemon stop --home $T
 **修复**：`client/controls.tsx` 的 `PushButton` 增加可选 `minWidth`；`client/settings-screen.tsx` footer 按钮组 `flexShrink: 0`，`Save` `minWidth: 88`、`Discard` `minWidth: 160`（覆盖英文最长文案），使中英文按钮组宽度一致。
 
 **验证**：`app.paseo.sh` 1440×900 实测 EN/ZH 坐标完全一致：Save `{x:1084,y:846,w:88,h:44}`、Discard `{x:1180,y:846,w:160,h:44}`、按钮组 `{x:1084,w:256}`；无 console error。
+
+## 5.16 渠道图标升级为品牌内联 SVG
+
+**现象**：Lucide 渠道图标（`Send`/`Hash`/`Gamepad2` 等）看起来与 IM 品牌无关，无法满足“更接近各 IM”的展示需求。
+
+**根因**：宿主 `Icon name=` 只查 Lucide 图标集；品牌图标不在其中（§5.14）。宿主 `Icon` 同时支持 `PluginSvgIcon { svg }`，但需要自包含 SVG 并通过 `findSvgIconProblem` 校验，内联多图标时还要求避免重复 `id`。
+
+**修复**：新增 `client/channel-icons.ts`（12 渠道品牌 SVG 映射 + `channelIcon(channel, fallback)`），`shared/channels.ts` 的 Lucide `icon` 仅保留作未知渠道 fallback；`client/screen.tsx` 改用 `<Icon icon={channelIcon(spec.id, spec.icon)} size={channelIconSize(spec.id)} color={channelIconTint(spec.id) ?? theme.colors.foregroundMuted} />`。单色品牌 SVG 用 `currentColor`，由 `CHANNEL_ICON_TINTS` 按渠道传品牌色；多色品牌保留固定品牌色、不设 tint；`CHANNEL_ICON_SIZES` 按图形留白给出 18–25px 光学尺寸；`wecom-app` 在 WeCom 图标上叠加应用角标并复用同一 SVG 常量；图标 path 参考 dsh-im `channel-logos.js`（Simple Icons CC0 / 内联识别矢量），来源写入 `THIRD_PARTY_NOTICES.md`。
+
+**验证**：`tests/client-channel-icons.test.ts` 对每个渠道断言 `findSvgIconProblem === null`、`viewBox` 存在、无重复 `id`、单色图标必有 tint 且多色图标无 tint、每个渠道有 16–26px 光学尺寸、`wecom-app` 与 `wecom` 图标不同，并覆盖未知渠道 fallback；本地 Web UI（daemon 0.21.6）实机 12 渠道均渲染品牌 SVG、单色图标计算颜色为品牌色、尺寸按映射生效、无 console error（详见 `acceptance-log.md`）。

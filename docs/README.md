@@ -16,6 +16,7 @@
 | [channel-test-matrix.md](./channel-test-matrix.md) | 贡献者 | 活文档 | 12 渠道 × 11 类无凭证可测项穷举矩阵与缺口 |
 | [design.md](./design.md) | 贡献者 | 活文档 | 架构、契约、依赖策略、品牌资源、风险登记 |
 | [archive/plan.md](./archive/plan.md) | 历史参考 | 归档 | 2026-11-07 首版实施规划（不再更新） |
+| [archive/channel-icons-plan.md](./archive/channel-icons-plan.md) | 历史参考 | 归档 | 2026-12-18 渠道品牌图标方案（已实施） |
 
 协作约定见 [CONTRIBUTING.md](../CONTRIBUTING.md)（人类）、[AGENTS.md](../AGENTS.md)（agent）、[SECURITY.md](../SECURITY.md)、[CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md)。
 

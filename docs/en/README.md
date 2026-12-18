@@ -20,6 +20,7 @@ This page is the English entry point to the docs. Deep engineering docs under `d
 | [channel-test-matrix.md](../channel-test-matrix.md) | living | 12 channels × 11 credential-free test categories: coverage and gaps |
 | [design.md](../design.md) | living | Architecture, contracts, dependency strategy, client UI, brand assets, risk register |
 | [archive/plan.md](../archive/plan.md) | archived | Initial implementation plan (2026-11-07, no longer updated) |
+| [archive/channel-icons-plan.md](../archive/channel-icons-plan.md) | archived | Channel brand icon plan (2026-12-18, implemented) |
 
 Repository-level docs: [README.md](../../README.md), [OVERVIEW.md](../../OVERVIEW.md) (registry listing), [CONTRIBUTING.md](../../CONTRIBUTING.md), [AGENTS.md](../../AGENTS.md) (agent collaborator rules, Chinese), [SECURITY.md](../../SECURITY.md), [CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md).
 

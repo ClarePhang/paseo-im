@@ -229,3 +229,25 @@ net.setDefaultAutoSelectFamily(false);
 - L4 `docs/design.md` / `docs/webui-acceptance.md` 将 Command Center `im-settings` 项标记为 host-limited（Paseo 0.21.5 不展示插件 Command Center 项），已验证入口为侧栏与主屏 Plugin settings。
 - L5 `docs/acceptance-log.md` 去掉 478/481/483 套件级用例数，改为定性「串行全量测试通过」。
 - 验证（app.paseo.sh 冒烟 6/6 PASS）：编辑 Bot settings 显示 Unsaved changes；切到 Language tab 再返回草稿 `31` 与未保存状态保留；离开设置页重新进入仍保留；Discard 重置为 `30` 并清除草稿；行内校验正常；无 console error。
+
+## 渠道图标品牌化：12 渠道内联 SVG（2026-12-18）
+
+- 方案归档：`docs/archive/channel-icons-plan.md`；新增 `client/channel-icons.ts`（12 渠道品牌 SVG + `channelIcon(channel, fallback)`），`client/screen.tsx` 改用 `<Icon icon={channelIcon(spec.id, spec.icon)} />`；`shared/channels.ts` 的 Lucide `icon` 保留为未知渠道 fallback。
+- 图标来源与声明：Simple Icons CC0（微信、QQ、Telegram、Discord、WhatsApp）；飞书、钉钉、企业微信、Slack、iMessage、Matrix 为内联识别矢量；来源与商标说明写入 `THIRD_PARTY_NOTICES.md`。单色用 `currentColor` 跟随宿主 `Icon color`，多色保留品牌色。
+- 测试：新增 `tests/client-channel-icons.test.ts`，对每个渠道断言宿主 `findSvgIconProblem` 通过、`viewBox` 存在、多图标无重复 `id`，并覆盖未知渠道 fallback；旧 Lucide 图标名 allowlist 测试删除。
+- 验证：`npm run check:all` 全绿（typecheck / 串行全量测试 / check:package / check:runtime / check:docs / 脱敏 / 文档链接守卫）；插件目录源 reload 后 `running / enabled`。
+- 实机验证（本机 daemon 0.21.6 本地 Web UI，1440×900 无头 Chromium，仅允许 `paseo-im` 插件）：IM 主屏 12 渠道行均渲染 1 个品牌 SVG（viewBox 与 12 渠道映射一致，无空白/回落）；多色图标计算填充为品牌色（飞书 `rgb(0, 214, 185)`、Slack `rgb(54, 197, 240)` 等）；单色图标 `currentColor` 计算填充与宿主 `color` 一致（`rgb(113, 113, 122)`）；截图目视 12 行均有图标；无 console error。
+- 未覆盖：未在真实连接行上复验（主 daemon 无连接，未写入数据）；深色/浅色主题切换由 `currentColor` 计算值覆盖，未单独做明暗主题截图对比；`wecom` 与 `wecom-app` 共用同一企业微信标识。
+
+## 渠道图标优化：单色渠道补品牌色 tint（2026-12-18）
+
+- 新增 `CHANNEL_ICON_TINTS` / `channelIconTint()`：微信 `#07C160`、钉钉 `#1677FF`、QQ `#12B7F5`、Telegram `#229ED9`、Discord `#5865F2`、WhatsApp `#25D366`、iMessage `#3478F6`、Matrix `#1A8F6F`；多色品牌（飞书、企业微信、Slack）保持固定品牌色，不传 tint。
+- `client/screen.tsx` 传 `color={channelIconTint(spec.id) ?? theme.colors.foregroundMuted}`；测试增加单色/多色 tint 策略断言。
+- 验证：`npm run check:all` 全绿；本地 Web UI 实测 12 渠道 SVG 全部渲染，单色图标计算填充与品牌 tint 一致，多色图标保持原品牌色，无 console error。
+
+## 渠道图标优化二：光学尺寸与 wecom-app 角标（2026-12-18）
+
+- `CHANNEL_ICON_SIZES` / `channelIconSize()`：按图形内部留白给 18–25px 光学尺寸（飞书 25、钉钉 21、企业微信 20、微信 19、iMessage 19、其余 18），修正 Feishu 等图标视觉偏小；`client/screen.tsx` 改用该尺寸。
+- `wecom-app`：在 WeCom SVG 基础上叠加蓝底应用网格角标，区分企业微信与企业微信应用；WeCom SVG 提取为共享常量，去掉重复字符串。
+- 测试补充：每个渠道尺寸在 16–26px、未知渠道尺寸 fallback、`wecom-app` 与 `wecom` SVG 不同且仍通过 `findSvgIconProblem`。
+- 验证：`npm run check:all` 全绿；本地 Web UI 实测 12 渠道渲染宽度与尺寸映射一致（Feishu 25、DingTalk 21、WeCom app 20 且含 5 个角标 rect、其余 18/19），无 console error；截图目视无裁切/重叠，wecom-app 与 wecom 可区分。

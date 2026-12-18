@@ -24,6 +24,7 @@ import { channelCopy, useImI18n, type ImTranslate } from "./i18n.ts";
 import { PushButton } from "./controls.tsx";
 import { connectionDraftSnapshot, reconcileSavedConnection } from "./connection-state.ts";
 import { missingRequiredFields, orderChannelsByConnection, summarizeConnections } from "./channel-list.ts";
+import { channelIcon, channelIconSize, channelIconTint } from "./channel-icons.ts";
 import { localizedError, rawErrorMessage, translateErrorMessage } from "./error-text.ts";
 
 const pollMs = 5_000;
@@ -951,7 +952,11 @@ function ChannelRow({
         opacity: pressed ? 0.75 : 1,
       })}
     >
-      <Icon name={spec.icon} size={18} color={theme.colors.foregroundMuted} />
+      <Icon
+        icon={channelIcon(spec.id, spec.icon)}
+        size={channelIconSize(spec.id)}
+        color={channelIconTint(spec.id) ?? theme.colors.foregroundMuted}
+      />
       <Text style={{ color: theme.colors.foreground, flex: 1 }} numberOfLines={1}>
         {copy.title}
       </Text>

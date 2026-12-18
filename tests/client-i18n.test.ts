@@ -130,24 +130,4 @@ test("语言覆盖解析：显式 locale 与占位符插值", () => {
   assert.equal(translateForLocale("en", "missing.key"), "missing.key");
 });
 
-test("渠道图标均为宿主可解析的 Lucide 名称", () => {
-  // Paseo 0.21.5 的 Lucide 图标集中不存在品牌图标 "Slack"；此集合为当前宿主可用的渠道图标名。
-  const hostIcons = new Set([
-    "Send",
-    "Hash",
-    "Gamepad2",
-    "Bird",
-    "Bolt",
-    "MessageSquare",
-    "Briefcase",
-    "Building2",
-    "Phone",
-    "MessageCircle",
-    "Smartphone",
-    "Network",
-  ]);
-  for (const spec of CHANNEL_LIST) {
-    assert.ok(hostIcons.has(spec.icon), `${spec.id} icon not in host Lucide set: ${spec.icon}`);
-  }
-  assert.equal(CHANNEL_LIST.find((spec) => spec.id === "slack")?.icon, "Hash");
-});
+
