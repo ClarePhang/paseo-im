@@ -69,7 +69,7 @@ async function allowPlugins(target) {
 await page.goto(BASE, { waitUntil: "domcontentloaded", timeout: 60_000 });
 await page.waitForLoadState("networkidle", { timeout: 45_000 }).catch(() => {});
 await page.waitForTimeout(2500);
-await page.screenshot({ path: `${OUT}/01-boot.png` });
+await page.screenshot({ path: `${OUT}/boot.png` });
 check("WebUI 首屏加载", true);
 
 try {
@@ -98,7 +98,7 @@ if (imVisible) {
   await sidebarIm.click();
   await page.waitForTimeout(1800);
 }
-await page.screenshot({ path: `${OUT}/02-im-screen.png`, fullPage: true });
+await page.screenshot({ path: `${OUT}/im-screen-zh.png`, fullPage: true });
 
 const topListText = await page.evaluate(() => document.body.innerText);
 const channels = ["飞书", "微信", "钉钉", "企业微信", "企业微信应用", "QQ", "Slack", "Telegram", "Discord", "WhatsApp", "iMessage", "Matrix"];
@@ -115,7 +115,7 @@ if (settingsEntryVisible) {
   check("Bot settings 分组渲染", settingsText.includes("图片与附件") && settingsText.includes("忙时行为"));
   check("Bot settings / Language 双 tab", settingsText.includes("机器人设置") && settingsText.includes("语言"));
   check("Save / Discard 可见", settingsText.includes("保存") && settingsText.includes("放弃修改"));
-  await page.screenshot({ path: `${OUT}/02b-settings.png`, fullPage: true });
+  await page.screenshot({ path: `${OUT}/settings-zh.png`, fullPage: true });
   const backToApp = page.getByRole("button", { name: "返回", exact: true }).first();
   if (await backToApp.isVisible().catch(() => false)) {
     await backToApp.click();
@@ -161,7 +161,7 @@ if (await tgRow.isVisible().catch(() => false)) {
       await connectBtn.click({ timeout: 5000 }).catch(() => {});
       await page.waitForTimeout(6000);
     }
-    await page.screenshot({ path: `${OUT}/04-telegram-error.png`, fullPage: true });
+    await page.screenshot({ path: `${OUT}/telegram-error.png`, fullPage: true });
     const errText = await page.evaluate(() => document.body.innerText);
     const ok = errText.includes("需要关注") && /fetch failed|无法连接|请检查|格式不正确|缺少必填/i.test(errText);
     check(
@@ -194,7 +194,7 @@ if (backOk) {
 await backToTopList();
 await page.setViewportSize({ width: 420, height: 820 });
 await page.waitForTimeout(1200);
-await page.screenshot({ path: `${OUT}/06-compact.png` });
+await page.screenshot({ path: `${OUT}/compact-zh.png` });
 const compactText = await page.evaluate(() => document.body.innerText);
 check("compact 视口渲染", compactText.includes("IM") || compactText.length > 50);
 await page.setViewportSize({ width: 1440, height: 900 });

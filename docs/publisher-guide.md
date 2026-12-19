@@ -1,10 +1,10 @@
-# Paseo 插件注册与安装（图文指南）
+# Paseo 插件发布与安装（图文指南）
 
-[English version](./en/plugin-register.md)
+[English version](./en/publisher-guide.md)
 
-本文整理 `paseo-im` 在 Paseo 中的注册、安装、授权与验收流程。当前 Paseo CLI 没有独立的 `paseo plugin register` 子命令；这里的「注册」指把插件源登记并信任安装到本机 daemon（`paseo plugin add` / `install`），再在 Web 端完成插件授权。图文对应 Paseo 0.21.x 与 `app.paseo.sh` / 本地 WebUI（`http://127.0.0.1:6767/`）。
+本文面向发布者与维护者，整理 `paseo-im` 在 Paseo 中的安装、授权、验收与发布流程。Paseo CLI 没有独立的 `paseo plugin register` 子命令；插件市场展示页由仓库根目录的 `OVERVIEW.md` / `OVERVIEW.zh-CN.md` 和 `paseo-plugin.json` 的 `media` 提供。图文对应 Paseo 0.21.x 与 `app.paseo.sh` / 本地 WebUI（`http://127.0.0.1:6767/`）。
 
-![IM 主屏：12 渠道入口与插件设置](webui-acceptance/shots/02-im-screen.png)
+![IM 主屏：12 渠道入口与插件设置](../assets/screenshots/im-screen-zh.png)
 
 ## 1. 前置条件
 
@@ -45,7 +45,7 @@ paseo plugin reload paseo-im
 2. 首次连接会逐个弹出「允许在此应用中运行此插件？」/「Allow plugin in this app?」。
 3. 只允许 **IM (`paseo-im`)**，其余插件选择「不允许」/「Don't allow」。插件以无隔离方式运行，仅授权你信任的插件。
 
-![插件授权弹窗：仅允许 IM (paseo-im)](webui-acceptance/shots/07-plugin-auth.png)
+![插件授权弹窗：仅允许 IM (paseo-im)](../assets/screenshots/plugin-auth-zh.png)
 
 ## 4. 验证安装
 
@@ -56,9 +56,9 @@ paseo plugin logs paseo-im
 
 期望看到 `running / enabled`，日志末尾出现 `[paseo] Plugin ready`。侧栏随后出现 **IM** 入口；点开后是 12 渠道主屏：
 
-![IM 主屏（中文）](webui-acceptance/shots/02-im-screen.png)
+![IM 主屏（中文）](../assets/screenshots/im-screen-zh.png)
 
-英文宿主界面使用 [`02-im-screen-en.png`](webui-acceptance/shots/02-im-screen-en.png)。
+英文宿主界面使用 [`im-screen-en.png`](../assets/screenshots/im-screen-en.png)。
 
 ## 5. 设置页与语言偏好
 
@@ -66,19 +66,19 @@ IM 主屏右上角「插件设置」进入两个宿主 tab：**机器人设置 /
 
 | Bot settings | Language |
 | --- | --- |
-| ![机器人设置](webui-acceptance/shots/02b-settings.png) | ![语言偏好](webui-acceptance/shots/02c-language.png) |
+| ![机器人设置](../assets/screenshots/settings-zh.png) | ![语言偏好](../assets/screenshots/language-zh.png) |
 
 - Bot settings：图片与附件限制、忙时行为、延迟结果补发等待；操作栏固定在内容上方。
 - Language：自动跟随 Paseo 应用语言 / English / 简体中文；偏好保存在本设备，只对插件渲染内容立即生效，宿主标题仍跟随 Paseo 应用语言。
-- 英文截图：[`02b-settings-en.png`](webui-acceptance/shots/02b-settings-en.png)、[`02c-language-en.png`](webui-acceptance/shots/02c-language-en.png)。
+- 英文截图：[`settings-en.png`](../assets/screenshots/settings-en.png)、[`language-en.png`](../assets/screenshots/language-en.png)。
 
 ## 6. 发布到 registry 前的检查清单
 
-1. `paseo-plugin.json` 的 `id`、`name`、`description`、`icon`、`requirements.paseo`、`build` 完整，`package.json` 的 `version` 已递增，README / README.zh-CN / OVERVIEW 引用同一 `requirements.paseo` 字符串。
+1. `paseo-plugin.json` 的 `id`、`name`、`description`、`icon`、`requirements.paseo`、`build`、`media` 完整；`OVERVIEW.md` 与 `OVERVIEW.zh-CN.md` 存在且引用同一 `requirements.paseo` 字符串；`package.json` 的 `version` 已递增，`files` 包含 `OVERVIEW.*.md` 与截图目录；`npm pack --dry-run` 能看到双语 overview 和截图。
 2. `npm run check:all` 全绿（typecheck、全量测试、`check:package`、`check:runtime`、`check:docs`、脱敏/链接守卫）。
 3. 在干净副本上验证 `paseo plugin add <source>` → `paseo plugin ls` 为 `running / enabled`，且 `paseo plugin logs` 出现 `Plugin ready`。
 4. 用 `app.paseo.sh` 或本地 WebUI 复跑：`node docs/webui-acceptance/accept.mjs`（默认只读；需要创建测试连接时设置 `WEBUI_ALLOW_WRITE=1`）。
-5. 图文素材使用占位符或脱敏截图：不得出现真实 server ID、本机路径、私有主机名或凭据；截图输出到临时目录后人工核对再拷贝到 `docs/webui-acceptance/shots/`。
+5. 图文素材使用占位符或脱敏截图：不得出现真实 server ID、本机路径、私有主机名或凭据；截图输出到临时目录后人工核对再拷贝到 `assets/screenshots/`；`OVERVIEW*.md` 内图片使用绝对 HTTPS URL（registry 不解析相对路径）。
 6. 在 release notes / PR 中披露 agent 参与程度与模型（见仓库 PR 模板）。
 
 ## 7. 常见问题

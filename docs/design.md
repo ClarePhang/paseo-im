@@ -97,7 +97,7 @@ Policy = { groupAdmission: operators|approval|everyone (默认 approval),
            groupUsers: operators|admins|everyone, operators: string[](≤100),
            invocation: mentions|all }
 ```
-v1 无 owner 配对子系统（paseo-telegram 因 token 共享场景引入；此处以 operators 名单 + 群审批覆盖同等安全面）。
+owner 配对 / bots+ 关联为实验性内部能力，暂不对外宣传；公开文档只描述 operators 名单 + 群审批。
 
 渠道字段（与 dsh-im 对齐）：telegram `{botToken→secret, username, botId}`；slack `{botToken, appToken→secret, teamId}`；discord `{token→secret, botUserId}`；feishu `{appId, appSecret→secret, domain: feishu|lark}`；dingtalk `{clientId, clientSecret→secret}`；qq `{appId, appSecret→secret, botId→secret?}`；wecom `{botId, secret→secret}`；wecom-app `{corpId, agentId, secret→secret, token→secret, encodingAESKey→secret, apiBaseUrl?, callbackBaseUrl?, callbackSecret}`；whatsapp `{accountJid, authDir}`（凭据=Baileys auth 文件）；weixin `{token→secret, accountId, ownerUserId, baseUrl?}`；imessage `{}`（无凭据）；matrix `{homeserver, userId, accessToken|password→secret}`。
 
@@ -112,7 +112,7 @@ v1 无 owner 配对子系统（paseo-telegram 因 token 共享场景引入；此
 | `im.disconnect` | `{ id }` | `{ removed }` |
 | `im.revoke` | `{ id, chatId }` | `{ revoked }` |
 | `im.review` | `{ id, chatId, approve }` | `{ approved }` |
-| `im.pairing.start` | `{ channel, id? }` | `{ attemptId }`（owner 配对 / whatsapp / weixin / wecom 扫码） |
+| `im.pairing.start` | `{ channel, id? }` | `{ attemptId }`（扫码配对；owner 配对为实验性内部能力） |
 | `im.pairing.poll` | `{ attemptId }` | `{ status: pending|scanned|ok|expired|failed, qrDataUrl?, detail? }` |
 | `im.test` | `{ id }` | `{ ok, detail }` |
 
@@ -140,7 +140,7 @@ media-inbox/                # 入站媒体临时区（TTL 清理）
 5. **Question relay**：`agent.permission.before`（kind=question）→ 落盘 job.question → 回复原 IM 消息；用户回复按 destination+messageId 匹配 job → `respondToPermission`；`agent.permission.after` 清 job.question（`addHook` 新名，替代 paseo-telegram 旧 `server.on`）。
 6. **最终答案获取**：`agent.waitForFinish` → timeline tail 取最新 assistant 文本（paseo-telegram answerUnlocked 同款）；失败/取消 → FALLBACK 文案；`missing_final_answer` 物化为 job.failure。
 7. **超时补发（Deferred delivery）**：job 登记 `deadlineAt`；超时后继续轮询，完成后向原会话补发；明确失败 ≤3 次，结果不确定不重试（防重复消息）。首版仅文字结果。
-8. **群准入**：`my_chat_member`/群成员事件 → pendingGroups → `im.review` 审批；owner pairing 前群不可用。
+8. **群准入**：`my_chat_member`/群成员事件 → pendingGroups → `im.review` 审批（owner pairing / bots+ 关联为实验性内部能力，暂不对外宣传）。
 9. **归档会话**：目标 agent 归档 → 提示并阻塞，不再补发（同 dsh-im 归档提示）。
 
 ## 5. 渠道适配矩阵（12 渠道）
@@ -164,7 +164,7 @@ media-inbox/                # 入站媒体临时区（TTL 清理）
 
 ## 6. Client 设计
 
-界面实拍（2026-12-18，`app.paseo.sh` / 本地 WebUI）：IM 主屏 [中文](./webui-acceptance/shots/02-im-screen.png) / [English](./webui-acceptance/shots/02-im-screen-en.png)；Bot settings [中文](./webui-acceptance/shots/02b-settings.png) / [English](./webui-acceptance/shots/02b-settings-en.png)；Language [中文](./webui-acceptance/shots/02c-language.png) / [English](./webui-acceptance/shots/02c-language-en.png)；compact [中文](./webui-acceptance/shots/06-compact.png)。自动验收脚本与图文清单见 [webui-acceptance.md](./webui-acceptance.md)，安装/授权图文见 [plugin-register.md](./plugin-register.md)。
+界面实拍（2026-12-18，`app.paseo.sh` / 本地 WebUI）：IM 主屏 [中文](../assets/screenshots/im-screen-zh.png) / [English](../assets/screenshots/im-screen-en.png)；Bot settings [中文](../assets/screenshots/settings-zh.png) / [English](../assets/screenshots/settings-en.png)；Language [中文](../assets/screenshots/language-zh.png) / [English](../assets/screenshots/language-en.png)；compact [中文](../assets/screenshots/compact-zh.png)。自动验收脚本与图文清单见 [webui-acceptance.md](./webui-acceptance.md)，安装/授权图文见 [publisher-guide.md](./publisher-guide.md)。
 
 单 screen `im` + sidebar header item + Command Center item（id=`im`；设置快捷项 id=`im-settings` 已注册，但 Paseo 0.21.5 验收中未展示插件 Command Center 项，属 host-limited）+ 两个独立插件设置页（`addSettingsScreen`：id=`im-settings`「Bot settings」与 id=`im-language`「Language」；宿主在贡献 ≥2 个 settings screen 时渲染顶部 tab）。IM 主屏标题行有「插件设置」入口（`client.openSettings("im-settings")`）；副标题由连接数据生成空状态/连接摘要，已接入渠道优先排序；渠道行带 hover 背景与 focus 边框反馈。内容为渠道注册表驱动的通用 UI（`client/channels.ts`：每渠道 `{ id, title, icon, credentialFields[{key,label,secure,placeholder,help}], connectHint }`）：
 

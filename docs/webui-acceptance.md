@@ -2,17 +2,17 @@
 
 前置：daemon 已重启并启用 WebUI（`features.webUi.enabled=true` 已写入 `~/.paseo/config.json`）。
 浏览器打开 `https://app.paseo.sh/`（或本机 `http://127.0.0.1:6767/`）。首次访问会依次弹出插件授权，只允许 **IM (`paseo-im`)**，其余选择不允许（截图见下）。
-历史实机验收与修复流水见 [acceptance-log.md](./acceptance-log.md)；根因与经验见 [gotchas.md](./gotchas.md)；安装与授权图文指南见 [plugin-register.md](./plugin-register.md)。
+历史实机验收与修复流水见 [acceptance-log.md](./acceptance-log.md)；根因与经验见 [gotchas.md](./gotchas.md)；安装与授权图文指南见 [publisher-guide.md](./publisher-guide.md)。
 
 ## 图文参考（2026-12-18 实拍）
 
 | 界面 | 中文 | English |
 | --- | --- | --- |
-| 插件授权弹窗 | ![插件授权](./webui-acceptance/shots/07-plugin-auth.png) | ![Plugin auth](./webui-acceptance/shots/07-plugin-auth-en.png) |
-| IM 主屏 | ![IM 主屏](./webui-acceptance/shots/02-im-screen.png) | ![IM screen](./webui-acceptance/shots/02-im-screen-en.png) |
-| Bot settings | ![Bot settings](./webui-acceptance/shots/02b-settings.png) | ![Bot settings](./webui-acceptance/shots/02b-settings-en.png) |
-| Language | ![Language](./webui-acceptance/shots/02c-language.png) | ![Language](./webui-acceptance/shots/02c-language-en.png) |
-| Compact | ![Compact](./webui-acceptance/shots/06-compact.png) | ![Compact](./webui-acceptance/shots/06-compact-en.png) |
+| 插件授权弹窗 | ![插件授权](../assets/screenshots/plugin-auth-zh.png) | ![Plugin auth](../assets/screenshots/plugin-auth-en.png) |
+| IM 主屏 | ![IM 主屏](../assets/screenshots/im-screen-zh.png) | ![IM screen](../assets/screenshots/im-screen-en.png) |
+| Bot settings | ![Bot settings](../assets/screenshots/settings-zh.png) | ![Bot settings](../assets/screenshots/settings-en.png) |
+| Language | ![Language](../assets/screenshots/language-zh.png) | ![Language](../assets/screenshots/language-en.png) |
+| Compact | ![Compact](../assets/screenshots/compact-zh.png) | ![Compact](../assets/screenshots/compact-en.png) |
 
 ## 自动化冒烟
 
@@ -25,7 +25,7 @@ WEBUI_BASE=http://127.0.0.1:6767/ node docs/webui-acceptance/accept.mjs
 WEBUI_ALLOW_WRITE=1 node docs/webui-acceptance/accept.mjs
 ```
 
-脚本会在临时浏览器上下文中以中文宿主语言运行（`@paseo:app-settings.language=zh-CN`），覆盖首屏加载、插件授权、侧栏 IM 入口、12 渠道列表、插件设置入口、Bot settings 分组、Bot settings / Language 双 tab、Save/Discard 可见、Telegram 表单、iMessage macOS 提示、compact 视口与控制台错误；截图默认输出到 `/tmp/webui-accept/shots`（可用 `WEBUI_OUT` 覆盖）。更新仓库截图时先输出到临时目录并脱敏核对，再拷贝到 `docs/webui-acceptance/shots/`。
+脚本会在临时浏览器上下文中以中文宿主语言运行（`@paseo:app-settings.language=zh-CN`），覆盖首屏加载、插件授权、侧栏 IM 入口、12 渠道列表、插件设置入口、Bot settings 分组、Bot settings / Language 双 tab、Save/Discard 可见、Telegram 表单、iMessage macOS 提示、compact 视口与控制台错误；截图默认输出到 `/tmp/webui-accept/shots`（可用 `WEBUI_OUT` 覆盖）。更新仓库截图时先输出到临时目录并脱敏核对，再拷贝到 `assets/screenshots/`。
 
 ## A. 插件加载与入口
 1. 侧栏出现 **IM** 条目（使用内联 SVG logo，与 manifest `assets/icon.png` 同款）。

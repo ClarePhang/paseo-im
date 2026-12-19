@@ -1,21 +1,44 @@
-# paseo-im
+# IM for Paseo
 
-Connect IM bots to Paseo agents. One plugin, twelve channels: Feishu, WeChat, DingTalk, WeCom bot, WeCom self-built app, QQ, Slack, Telegram, Discord, WhatsApp, iMessage, and Matrix. Messages arriving on any channel are dispatched to the linked Paseo agent, and the agent's answer is delivered back in the channel's native form.
+Connect twelve messaging platforms to Paseo agents from one plugin: Feishu (Lark), WeChat, DingTalk, WeCom bot, WeCom self-built app, QQ, Slack, Telegram, Discord, WhatsApp, iMessage, and Matrix. A message that arrives in a connected chat is sent to the selected Paseo agent, and the agent's answer is delivered back in the channel's native form: an edited message, a streaming card or message, a typing indicator, or chunked text.
+
+![IM screen with twelve channels and the plugin settings entry](https://raw.githubusercontent.com/ClarePhang/paseo-im/main/assets/screenshots/im-screen-en.png)
 
 ## How it works
 
-Each connection runs a channel adapter in the plugin's daemon subprocess: it holds the transport (long polling, WebSocket, stream mode, HTTP callback, or local chat.db), normalizes inbound messages, and sends replies through the platform API. A channel-agnostic bridge handles access policy, routing (one existing Paseo chat, or a workspace where every conversation gets its own agent), per-conversation serialization, progress display, clarification questions, and timeout recovery. Credentials live in 0600 files under the plugin data directory; connection settings carry an optimistic revision so several clients can edit safely.
+Each connection runs a channel adapter in the plugin's daemon process. The adapter holds the channel transport (long polling, WebSocket, Socket Mode, HTTP callback, or the local Messages database), normalizes inbound messages, and sends replies through the platform API. A channel-agnostic bridge handles access policy, routing, per-conversation serialization, progress display, clarification questions, and result re-delivery after wait timeouts.
 
-The plugin reads the local daemon credential to open its bridge connection to the same Paseo host, and talks only to the configured channel platform APIs. Message text, media, and agent replies pass between those platforms and the selected Paseo agent; no other destination is used.
+Each connection chooses a destination: an existing Paseo chat, or a workspace where each IM conversation gets its own agent with a selected provider, model, mode, thinking level, and optional system prompt.
 
 ## Setup
 
-Requires Paseo **0.16.0 or newer** (`requirements.paseo: ">=0.16.0"`). Install the plugin, open **IM** in the sidebar, pick a channel, and enter that platform's bot credentials (token, app ID/secret, or homeserver login). WhatsApp, WeChat, and WeCom bot use a QR pairing flow inside the screen instead of manual tokens. Each connection needs a destination: an existing Paseo chat, or a workspace with a selected provider/model — conversations then create their own agents in that workspace, and the selected provider is the destination for inbound messages sent to an agent. A connection can also pair an owner chat: the screen issues a one-time code and the owner sends it to the bot in a direct message. iMessage requires a macOS daemon host with Full Disk Access and Messages automation; on Linux it shows as unsupported. The WeCom self-built app requires a publicly reachable callback base URL.
+Requires Paseo **0.16.0 or newer** (`requirements.paseo: ">=0.16.0"`).
 
-## Bots+ integration
+After the plugin is installed, open **IM** in the sidebar, select a channel, and provide that platform's credentials (bot token, app ID and secret, or homeserver login). WhatsApp, WeChat, and the WeCom bot use a QR pairing flow inside the screen. Choose a message destination for the connection.
 
-Pairing an owner chat lets bots+ notifications reach a messaging service: the plugin forwards each notification's title and approval reference to the paired chat. When the paired owner replies `批 <ref>` to approve or `拒 <ref>` to deny, the decision is recorded locally and bots+ applies it on its next poll. Only direct messages from the paired owner account in the paired chat count as decisions; the same text from other senders or in other chats follows normal message routing.
+Some channels have host or network requirements:
 
-## Capabilities and limits
+- **iMessage** requires a macOS daemon host with Full Disk Access and Messages automation; it is not supported on Linux.
+- **WeCom self-built app** requires a publicly reachable callback base URL.
+- **Telegram, Slack, Discord, Feishu, DingTalk, and QQ** need the platform's bot credentials and the permissions noted in the repository's channel table.
 
-Progress is shown natively per channel where possible: message editing (Telegram, Discord, WhatsApp, Matrix), streaming messages or cards (Slack, WeCom, DingTalk, Feishu), typing indicators elsewhere. Clarification questions asked by agents are relayed to the chat and answered by replying with an option number. Group admission, per-chat routing overrides, image input limits, and a result-redelivery window after wait timeouts are configurable. WeChat runs on an undocumented iLink bot API and WhatsApp on the unofficial Baileys protocol — both can break without notice. Matrix ships without encryption. Voice messages are stored as files, not transcribed.
+## Capabilities
+
+- Progress is shown natively per channel where supported: message editing (Telegram, Discord, WhatsApp, Matrix), streaming messages or cards (Slack, WeCom, DingTalk, Feishu), and typing indicators elsewhere.
+- Agent clarification questions are relayed to the chat and answered by replying with an option number.
+- Group admission, per-chat routing overrides, image input limits, busy behavior, and the delayed result wait window are configurable.
+- **Bot settings** and **Language** are separate plugin settings tabs. The language preference (Auto, English, Simplified Chinese) is stored per device and applies to plugin-rendered content; host-rendered labels follow the Paseo app language.
+
+![Bot settings tab](https://raw.githubusercontent.com/ClarePhang/paseo-im/main/assets/screenshots/settings-en.png)
+
+## Data and network
+
+The plugin reads the local daemon credential to open its bridge connection to the same Paseo host and talks only to the configured channel platform APIs. Message text, media, and agent replies pass between those platforms and the selected Paseo agent; no other destination is used. Credentials are stored in 0600 files under the plugin data directory, and connection settings carry an optimistic revision so several clients can edit safely.
+
+## Limits
+
+- WeChat runs on an undocumented iLink bot API and WhatsApp on the unofficial Baileys protocol. Both can break without notice and carry account risk.
+- Matrix currently ships without end-to-end encryption.
+- Voice messages are stored as files, not transcribed.
+- Attachment retention is a reserved setting; automatic attachment cleanup is not implemented yet.
+- Channel support and live verification status vary by platform; the repository's `docs/status.md` tracks the current state.
