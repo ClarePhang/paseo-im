@@ -8,6 +8,8 @@
 | --- | --- | --- | --- |
 | [README.md](../README.md)（English 默认）/ [README.zh-CN.md](../README.zh-CN.md) | 用户 / 贡献者 | 活文档 | 简介、安装、12 渠道能力、路由与安全、开发说明 |
 | [en/README.md](./en/README.md) | English readers | 活文档 | 英文文档地图、语言分工、各文档英文摘要与链接 |
+| [plugin-register.md](./plugin-register.md) | 用户 / 发布者 | 活文档 | 插件注册与安装图文指南：`paseo plugin add`、app.paseo.sh 授权、设置页与发布清单 |
+| [en/plugin-register.md](./en/plugin-register.md) | English readers | 活文档 | English illustrated plugin registration & installation guide |
 | [OVERVIEW.md](../OVERVIEW.md) | registry 审查者 / 用户 | 活文档 | 英文展示页：工作原理、安装、数据与网络说明、能力与限制 |
 | [status.md](./status.md) | 维护者 / 贡献者 | 活文档 | 通道状态、缺陷修复索引（commit 对照）、无人工验收命令集、待办 |
 | [gotchas.md](./gotchas.md) | 维护者 / 贡献者 | 活文档 | 踩坑与调试知识库；每条含现象/根因/修复/验证 |
@@ -16,6 +18,7 @@
 | [channel-test-matrix.md](./channel-test-matrix.md) | 贡献者 | 活文档 | 12 渠道 × 11 类无凭证可测项穷举矩阵与缺口 |
 | [design.md](./design.md) | 贡献者 | 活文档 | 架构、契约、依赖策略、品牌资源、风险登记 |
 | [archive/plan.md](./archive/plan.md) | 历史参考 | 归档 | 2026-11-07 首版实施规划（不再更新） |
+| [archive/channel-icons-plan.md](./archive/channel-icons-plan.md) | 历史参考 | 归档 | 2026-12-18 渠道品牌图标方案（已实施） |
 
 协作约定见 [CONTRIBUTING.md](../CONTRIBUTING.md)（人类）、[AGENTS.md](../AGENTS.md)（agent）、[SECURITY.md](../SECURITY.md)、[CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md)。
 

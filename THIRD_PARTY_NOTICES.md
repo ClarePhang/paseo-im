@@ -6,8 +6,11 @@ paseo-im 在开发过程中参考并依赖了以下第三方项目，感谢原�
 
 | 项目 | 许可证 | 使用方式 |
 | --- | --- | --- |
-| [dsh-im](https://github.com/xmanrui/dsh-im) | MIT | 各 IM 渠道协议事实来源（报文结构、状态机、已知坑位），微信/WhatsApp/钉钉等适配器实现均对照其协议卡实现 |
+| [dsh-im](https://github.com/xmanrui/dsh-im) | MIT | 各 IM 渠道协议事实来源（报文结构、状态机、已知坑位），微信/WhatsApp/钉钉等适配器实现均对照其协议卡实现；`client/channel-icons.ts` 的渠道品牌图标参考其 `channel-logos.js` |
 | [paseo-telegram](https://github.com/Daaaaave/paseo-telegram) | MIT | Paseo 插件组织形式（manifest / client / server 布局）参考 |
+| [Simple Icons](https://simpleicons.org/) | CC0 1.0 | 微信、QQ、Telegram、Discord、WhatsApp 渠道图标 path 数据 |
+
+说明：微信、QQ、Telegram、Discord、WhatsApp 图标 path 数据来自 Simple Icons（CC0 1.0 Universal）；飞书、钉钉、企业微信、Slack、iMessage、Matrix 为项目内内联识别矢量。产品名称与图标仍为其各自所有者的商标，仅用于标识对应渠道服务。
 
 ## 运行时依赖
 

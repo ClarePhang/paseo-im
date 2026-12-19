@@ -12,6 +12,8 @@ This page is the English entry point to the docs. Deep engineering docs under `d
 
 | Doc | Status | What it covers |
 | --- | --- | --- |
+| [docs/plugin-register.md](../plugin-register.md) | living | 插件注册 / 安装 / app.paseo.sh 授权 / 发布检查清单（中文图文） |
+| [plugin-register.md](../en/plugin-register.md) | living | Illustrated plugin registration, installation, and authorization guide (English) |
 | [docs/README.md](../README.md) | living | Chinese documentation map, audience/status table, single-source-of-truth rules |
 | [status.md](../status.md) | living | Current channel states, defect fix index (with commits), no-human acceptance commands, backlog |
 | [gotchas.md](../gotchas.md) | living | Debugging knowledge base: runtime constraints, protocol traps, channel-specific sections §5.x, forensics, dependency/install rules |
@@ -20,6 +22,7 @@ This page is the English entry point to the docs. Deep engineering docs under `d
 | [channel-test-matrix.md](../channel-test-matrix.md) | living | 12 channels × 11 credential-free test categories: coverage and gaps |
 | [design.md](../design.md) | living | Architecture, contracts, dependency strategy, client UI, brand assets, risk register |
 | [archive/plan.md](../archive/plan.md) | archived | Initial implementation plan (2026-11-07, no longer updated) |
+| [archive/channel-icons-plan.md](../archive/channel-icons-plan.md) | archived | Channel brand icon plan (2026-12-18, implemented) |
 
 Repository-level docs: [README.md](../../README.md), [OVERVIEW.md](../../OVERVIEW.md) (registry listing), [CONTRIBUTING.md](../../CONTRIBUTING.md), [AGENTS.md](../../AGENTS.md) (agent collaborator rules, Chinese), [SECURITY.md](../../SECURITY.md), [CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md).
 

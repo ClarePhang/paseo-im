@@ -1,17 +1,40 @@
 # paseo-im WebUI 自测验收清单
 
 前置：daemon 已重启并启用 WebUI（`features.webUi.enabled=true` 已写入 `~/.paseo/config.json`）。
-浏览器打开 `http://127.0.0.1:6767/`。
-历史实机验收与修复流水见 [acceptance-log.md](./acceptance-log.md)；根因与经验见 [gotchas.md](./gotchas.md)。
+浏览器打开 `https://app.paseo.sh/`（或本机 `http://127.0.0.1:6767/`）。首次访问会依次弹出插件授权，只允许 **IM (`paseo-im`)**，其余选择不允许（截图见下）。
+历史实机验收与修复流水见 [acceptance-log.md](./acceptance-log.md)；根因与经验见 [gotchas.md](./gotchas.md)；安装与授权图文指南见 [plugin-register.md](./plugin-register.md)。
+
+## 图文参考（2026-12-18 实拍）
+
+| 界面 | 中文 | English |
+| --- | --- | --- |
+| 插件授权弹窗 | ![插件授权](./webui-acceptance/shots/07-plugin-auth.png) | ![Plugin auth](./webui-acceptance/shots/07-plugin-auth-en.png) |
+| IM 主屏 | ![IM 主屏](./webui-acceptance/shots/02-im-screen.png) | ![IM screen](./webui-acceptance/shots/02-im-screen-en.png) |
+| Bot settings | ![Bot settings](./webui-acceptance/shots/02b-settings.png) | ![Bot settings](./webui-acceptance/shots/02b-settings-en.png) |
+| Language | ![Language](./webui-acceptance/shots/02c-language.png) | ![Language](./webui-acceptance/shots/02c-language-en.png) |
+| Compact | ![Compact](./webui-acceptance/shots/06-compact.png) | ![Compact](./webui-acceptance/shots/06-compact-en.png) |
+
+## 自动化冒烟
+
+```sh
+# 默认面向 https://app.paseo.sh/（只读；授权弹窗只允许 paseo-im）
+node docs/webui-acceptance/accept.mjs
+# 本机 WebUI
+WEBUI_BASE=http://127.0.0.1:6767/ node docs/webui-acceptance/accept.mjs
+# 需要走 Telegram 创建无效连接的错误路径时显式开启写入
+WEBUI_ALLOW_WRITE=1 node docs/webui-acceptance/accept.mjs
+```
+
+脚本会在临时浏览器上下文中以中文宿主语言运行（`@paseo:app-settings.language=zh-CN`），覆盖首屏加载、插件授权、侧栏 IM 入口、12 渠道列表、插件设置入口、Bot settings 分组、Bot settings / Language 双 tab、Save/Discard 可见、Telegram 表单、iMessage macOS 提示、compact 视口与控制台错误；截图默认输出到 `/tmp/webui-accept/shots`（可用 `WEBUI_OUT` 覆盖）。更新仓库截图时先输出到临时目录并脱敏核对，再拷贝到 `docs/webui-acceptance/shots/`。
 
 ## A. 插件加载与入口
 1. 侧栏出现 **IM** 条目（使用内联 SVG logo，与 manifest `assets/icon.png` 同款）。
 2. Settings → Plugins → paseo-im 状态 enabled、无 incompatible 提示（client bundle 编译成功才会如此）。
-3. ⌘K/Ctrl+K Command Center 搜 "IM 机器人" 可见并跳转，展示同款 logo。
+3. ⌘K/Ctrl+K Command Center：Paseo 0.21.5 宿主未展示插件 Command Center 项（注册保留，host-limited）；可用入口为侧栏 IM 与主屏 Plugin settings 按钮，待宿主支持后再验证搜索项。
 
 ## B. IM 屏渲染
-4. 打开 IM 屏：渠道列表 12 行（飞书/微信/钉钉/企微/企微应用/QQ/Slack/Telegram/Discord/WhatsApp/iMessage/Matrix），各显示 "未接入" 或 "n/m 在线"。
-5. 底部 "通用设置" 分区渲染数字字段与忙时行为下拉（读宿主 registerSettings）。
+4. 打开 IM 屏：标题行含 **插件设置 / Plugin settings** 入口；副标题显示空状态提示或 "n 个连接，覆盖 m 个渠道"；渠道列表 12 行（飞书/微信/钉钉/企微/企微应用/QQ/Slack/Telegram/Discord/WhatsApp/iMessage/Matrix），每行含渠道图标与 hover/focus 反馈，各显示 "未接入" 或 "n/m 在线"。
+5. Settings → Plugins → IM 详情页渲染两个 tab「机器人设置 / Bot settings」与「语言 / Language」：Bot settings 分组为「图片与附件 / Images & attachments」与「消息处理 / Message handling」，Save/Discard 固定于内容上方，按钮最小宽度固定，中英文切换后坐标一致；Language 选择（自动跟随 / English / 简体中文）保存在本设备、切换即时生效；IM 主屏不包含这些分区。
 6. 切换深色主题：文字仍用 foreground/foregroundMuted（无黑字黑底）。
 7. 窄窗口（compact）：布局回退单列，无横向溢出。
 

@@ -5,7 +5,7 @@
 > 三通道实机在线的活文档：通道状态、缺陷修复索引（commit 对照）、自测/验收命令、待办清单。
 > 变更后更新本文件；踩坑细节一律沉淀到 `docs/gotchas.md`，本文只放「是什么/怎么验/还欠什么」。
 
-## 1. 通道状态（本机在线状态，更新至 2026-12-17）
+## 1. 通道状态（本机在线状态，更新至 2026-12-18）
 
 | 渠道 | 连接 | 状态 | 绑定去向 | 备注 |
 | --- | --- | --- | --- | --- |
@@ -36,6 +36,13 @@
 | Paseo 0.19 飞书启动失败 | 连接详情报 `Cannot find module '@larksuiteoapi/node-sdk'` | 0.19 用共享 `plugin-process.js` 加载插件，`process.argv[1]` 指向 app.asar，运行时装载锚点失效 | gotchas §1「Paseo 0.19+ 追加约束」/ `tests/runtime-loader.test.ts` |
 | 钉钉退避期间删连接插件崩溃（issue #7） | 删除连接后 IM 入口消失，宿主报 `Plugin process exited: paseo-im` | `void ensureConnected()` 的后台 promise 在 stop abort `sleep` 时逃逸为 unhandledRejection | gotchas §5.12 / `tests/channels/dingtalk.test.ts` |
 | Discord 线程消息全缺 | 频道首条 mention 可达，线程内消息一律收不到，DM 正常 | `/gateway/bot` URL 无版本参数被按旧版对待，线程 MESSAGE_CREATE 不下发 | gotchas §5.13 |
+| 设置页 P0 + 客户端双语 | 保存/反馈分散、双语缺失、错误明文包装噪声 | 表单混用保存模型、无 i18n 目录、宿主 RPC 只传 message | `cf1077f` / `9c86354` / gotchas §5.15 |
+| 设置页信息架构（Bot settings / Language） | 全局设置挤在主屏底部；语言偏好无入口 | 单屏堆叠、宿主单 settings screen 无 tab | `c2ba129` / `313a8af` / gotchas §5.15 |
+| Slack 渠道行图标缺失 | Slack 行空白，其余渠道正常 | Paseo 0.21.5 宿主 Lucide 无 `Slack` 图标名 | `069e9e2` / gotchas §5.14 |
+| 双语底部操作栏位置漂移 | 中文下 Save/Discard 横向偏移 84px | PushButton 宽度随文案变化 + 右对齐 | `313a8af` / gotchas §5.15 |
+| 渠道图标品牌化 | 渠道图标为通用 Lucide，与各 IM 品牌不一致 | 宿主品牌图标不在 Lucide 集，改用自建内联品牌 SVG + 单色渠道品牌 tint | `4d4750a` / gotchas §5.16 / `client/channel-icons.ts` |
+| 设置页 Save/Discard 注意力 | 保存/放弃栏在页面底部，用户可能错过 | 操作栏移至内容上方固定显示，中英文坐标仍一致 | `e3757da` / gotchas §5.15 / [acceptance-log](./acceptance-log.md) |
+| WebUI 审查修复与图文验收 | 设置保存回滚、草稿跨 host、错误翻译缺口等 | 审查 H1+M+L1–L7 修复；app.paseo.sh 13/13 验收与截图刷新 | `83d581d` / [acceptance-log](./acceptance-log.md) / `docs/webui-acceptance/accept.mjs` |
 
 ## 3. 自测 / 验收命令集（全部无人工可跑）
 

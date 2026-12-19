@@ -12,6 +12,16 @@
 
 参考实现：[dsh-im](https://github.com/xmanrui/dsh-im)（渠道协议事实来源，MIT）与 [paseo-telegram](https://github.com/Daaaaave/paseo-telegram)（插件组织形式模板，MIT）。
 
+## 界面预览
+
+![IM 主屏：12 渠道与插件设置入口](./docs/webui-acceptance/shots/02-im-screen.png)
+
+| 机器人设置 | 语言偏好 |
+| --- | --- |
+| ![机器人设置](./docs/webui-acceptance/shots/02b-settings.png) | ![语言偏好](./docs/webui-acceptance/shots/02c-language.png) |
+
+一个插件接入 12 个 IM 渠道：品牌渠道图标、凭据或扫码配对、渠道原生进度回复，以及 **机器人设置 / 语言** 双语设置页；语言偏好按设备保存。图文安装与 `app.paseo.sh` 插件授权流程见 [Paseo 插件注册与安装（图文）](./docs/plugin-register.md) · [English](./docs/en/plugin-register.md)。
+
 ## 实机状态
 
 | 渠道 | 状态 | 说明 |
@@ -38,7 +48,7 @@ paseo plugin add clarephang/im
 paseo plugin add /absolute/path/to/paseo-im
 ```
 
-安装后侧栏出现 **IM** 入口（侧栏行与 Command Center 使用同款内联 SVG logo），插件列表/设置页显示 `assets/icon.png`。
+安装后侧栏出现 **IM** 入口（侧栏行与 Command Center 使用同款内联 SVG logo），插件列表/设置页显示 `assets/icon.png`。完整图文流程（本地安装、app.paseo.sh 授权、设置页与 registry 发布检查）见 [Paseo 插件注册与安装（图文）](./docs/plugin-register.md)。
 
 ## 接入渠道
 
@@ -74,9 +84,11 @@ paseo plugin add /absolute/path/to/paseo-im
 - 超时补发：等待超时后任务继续，完成结果补发回原会话（明确失败最多三次，结果不明确不重试）。
 - agent 提问（clarification）转发到 IM，回复选项序号即可代答。
 
-## 通用设置
+## 机器人设置
 
-图片输入限制（原图上限/模型单张/总量/张数）、附件保留时长、忙时行为（排队/插话）、结果补发等待窗口。
+图片输入限制（原图上限/模型单张/总量/张数）、附件保留时长、忙时行为（排队/插话）、延迟结果补发等待窗口。
+
+在 **Paseo 设置 → 插件 → IM** 的「机器人设置 / 语言」tab 中编辑，或在 IM 侧栏主屏点击 **插件设置** 进入。IM 侧栏主屏专注渠道与连接管理；语言是设备级偏好（自动跟随 / English / 简体中文），对插件渲染内容立即生效；宿主渲染的标题仍跟随 Paseo 应用语言。
 
 ## 文档
 
@@ -84,6 +96,8 @@ paseo plugin add /absolute/path/to/paseo-im
 | --- | --- |
 | [docs/README.md](./docs/README.md) | 文档导航：受众、活文档/历史、单一事实源约定 |
 | [docs/en/README.md](./docs/en/README.md) | 英文文档地图与语言分工（深度文档中文母版） |
+| [docs/plugin-register.md](./docs/plugin-register.md) | 插件注册与安装图文指南（中文） |
+| [docs/en/plugin-register.md](./docs/en/plugin-register.md) | 插件注册与安装图文指南（English） |
 | [docs/status.md](./docs/status.md) | 当前状态手册：通道状态、缺陷修复索引（commit 对照）、无人工验收命令集、待办 |
 | [docs/gotchas.md](./docs/gotchas.md) | 踩坑/经验/调试知识库（运行时约束、协议坑、渠道专项、取证法、版本/安装验收） |
 | [docs/acceptance-log.md](./docs/acceptance-log.md) | 实机验收与修复流水记录（按时间追加） |

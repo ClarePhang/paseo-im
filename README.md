@@ -12,6 +12,16 @@ Connect 12 IM channels to Paseo agents: Feishu (Lark), WeChat, DingTalk, WeCom (
 
 Reference implementations: [dsh-im](https://github.com/xmanrui/dsh-im) (channel protocol facts, MIT) and [paseo-telegram](https://github.com/Daaaaave/paseo-telegram) (plugin layout template, MIT).
 
+## Screenshots
+
+![IM sidebar screen: 12 channels and plugin settings](docs/webui-acceptance/shots/02-im-screen-en.png)
+
+| Bot settings | Language |
+| --- | --- |
+| ![Bot settings](docs/webui-acceptance/shots/02b-settings-en.png) | ![Language preference](docs/webui-acceptance/shots/02c-language-en.png) |
+
+One plugin, twelve channels: branded channel icons, credential or QR pairing, native progress replies, and a bilingual settings surface (**Bot settings** / **Language**) with per-device language preference. Illustrated setup and `app.paseo.sh` plugin authorization: [Paseo plugin registration & installation](./docs/en/plugin-register.md) · [中文图文指南](./docs/plugin-register.md).
+
 ## Live channel status
 
 | Channel | Status | Notes |
@@ -38,7 +48,7 @@ For a local directory: run `npm ci --omit=dev --ignore-scripts` inside it first 
 paseo plugin add /absolute/path/to/paseo-im
 ```
 
-An **IM** entry appears in the sidebar after install (the sidebar row and Command Center use the same inline SVG logo), and the plugin list/settings show `assets/icon.png`.
+An **IM** entry appears in the sidebar after install (the sidebar row and Command Center use the same inline SVG logo), and the plugin list/settings show `assets/icon.png`. For the full walkthrough — local install, `app.paseo.sh` plugin authorization, settings tabs, and the registry pre-publish checklist — see [Paseo plugin registration & installation](./docs/en/plugin-register.md).
 
 ## Channels
 
@@ -76,9 +86,11 @@ Saving a new destination automatically migrates per-conversation bindings that f
 - Timeout re-delivery: on wait timeout the task keeps running and the result is re-delivered to the original conversation (explicit failures retry at most three times; ambiguous outcomes are never retried).
 - Agent clarification questions are forwarded to the IM chat; reply with an option number to answer on the user's behalf.
 
-## Global settings
+## Bot settings
 
-Image input limits (original size cap / per-image model cap / total cap / count), attachment retention, busy behavior (queue or steer), deferred re-delivery wait window.
+Image input limits (original size cap / per-image model cap / total cap / count), attachment retention, busy behavior (queue or steer), delayed re-delivery wait window.
+
+Edit them in **Settings → Plugins → IM** (tabs **Bot settings** / **Language**), or open the same settings with the **Plugin settings** button on the IM sidebar screen. The sidebar screen is focused on channels and connections; Language is a per-device preference (Auto / English / 简体中文) that applies immediately to plugin-rendered content; host-rendered title labels still follow the Paseo app language.
 
 ## Docs
 
@@ -86,6 +98,8 @@ Image input limits (original size cap / per-image model cap / total cap / count)
 | --- | --- |
 | [docs/README.md](./docs/README.md) | Documentation map: audience, living vs historical, single-source rules |
 | [docs/en/README.md](./docs/en/README.md) | English documentation map and language policy (deep docs are Chinese-canonical) |
+| [docs/en/plugin-register.md](./docs/en/plugin-register.md) | Illustrated plugin registration, installation, authorization, and verification guide |
+| [docs/plugin-register.md](./docs/plugin-register.md) | 插件注册与安装图文指南（中文） |
 | [docs/status.md](./docs/status.md) | Current status handbook: channel states, defect fix index (commit map), no-human acceptance commands, backlog |
 | [docs/gotchas.md](./docs/gotchas.md) | Pitfalls/experience/debugging knowledge base (runtime constraints, protocol traps, channel-specific items, forensics, version/install acceptance) |
 | [docs/acceptance-log.md](./docs/acceptance-log.md) | Dated live acceptance and fix records (appended over time) |
