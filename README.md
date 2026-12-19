@@ -62,7 +62,7 @@ Each connection runs a channel adapter in the plugin's daemon process: it holds 
 
 - **Personal multi-IM assistant** — talk to one Paseo agent from whichever messaging app is open.
 - **Per-conversation workspaces** — give each IM conversation its own agent with a selected provider, model, mode, thinking level, and system prompt.
-- **Approval workflows** — pair an owner chat and let bots+ notifications arrive in IM; approve with `批 <ref>` or deny with `拒 <ref>`.
+- **Group access control** — approve pending group joins and choose whether group messages need an @/reply mention or all messages are accepted.
 
 ## Channels
 

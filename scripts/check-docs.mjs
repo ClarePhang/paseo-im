@@ -75,6 +75,22 @@ for (const [label, media] of mediaChecks) {
 }
 if (manifest.media?.length) ok(`manifest media ${manifest.media.length} 张（含本地化 ${Object.keys(manifest.translations ?? {}).length} 组）`);
 
+// 2c. bots+ / owner pairing association is experimental: do not advertise it in public docs.
+const deferredPublicDocs = [
+  "README.md",
+  "README.zh-CN.md",
+  "OVERVIEW.md",
+  "OVERVIEW.zh-CN.md",
+  "docs/publisher-guide.md",
+  "docs/en/publisher-guide.md",
+];
+const deferredPattern = /bots\+|owner[- ]pairing|owner\s*配对|配对\s*owner/iu;
+for (const file of deferredPublicDocs) {
+  if (!existsSync(join(root, file))) continue;
+  if (deferredPattern.test(read(file))) fail(`${file} 不得宣传暂缓的 bots+ / owner pairing 关联`);
+}
+ok("公开文档未宣传暂缓的 bots+ / owner pairing 关联");
+
 // 3. Markdown files that may reference gotchas sections.
 const markdownFiles = [];
 const walk = (dir) => {

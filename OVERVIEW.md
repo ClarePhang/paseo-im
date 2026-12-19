@@ -8,13 +8,13 @@ Connect twelve messaging platforms to Paseo agents from one plugin: Feishu (Lark
 
 Each connection runs a channel adapter in the plugin's daemon process. The adapter holds the channel transport (long polling, WebSocket, Socket Mode, HTTP callback, or the local Messages database), normalizes inbound messages, and sends replies through the platform API. A channel-agnostic bridge handles access policy, routing, per-conversation serialization, progress display, clarification questions, and result re-delivery after wait timeouts.
 
-Each connection chooses a destination: an existing Paseo chat, or a workspace where each IM conversation gets its own agent with a selected provider, model, mode, thinking level, and optional system prompt. A connection can also pair an owner chat for bots+ approvals.
+Each connection chooses a destination: an existing Paseo chat, or a workspace where each IM conversation gets its own agent with a selected provider, model, mode, thinking level, and optional system prompt.
 
 ## Setup
 
 Requires Paseo **0.16.0 or newer** (`requirements.paseo: ">=0.16.0"`).
 
-After the plugin is installed, open **IM** in the sidebar, select a channel, and provide that platform's credentials (bot token, app ID and secret, or homeserver login). WhatsApp, WeChat, and the WeCom bot use a QR pairing flow inside the screen. Choose a message destination for the connection. For an owner-paired chat, the screen issues a one-time code that the owner sends to the bot in a direct message.
+After the plugin is installed, open **IM** in the sidebar, select a channel, and provide that platform's credentials (bot token, app ID and secret, or homeserver login). WhatsApp, WeChat, and the WeCom bot use a QR pairing flow inside the screen. Choose a message destination for the connection.
 
 Some channels have host or network requirements:
 
@@ -28,7 +28,6 @@ Some channels have host or network requirements:
 - Agent clarification questions are relayed to the chat and answered by replying with an option number.
 - Group admission, per-chat routing overrides, image input limits, busy behavior, and the delayed result wait window are configurable.
 - **Bot settings** and **Language** are separate plugin settings tabs. The language preference (Auto, English, Simplified Chinese) is stored per device and applies to plugin-rendered content; host-rendered labels follow the Paseo app language.
-- Owner pairing lets bots+ notifications reach a messaging service; the paired owner approves with `批 <ref>` or denies with `拒 <ref>` in a direct message.
 
 ![Bot settings tab](https://raw.githubusercontent.com/ClarePhang/paseo-im/main/assets/screenshots/settings-en.png)
 
