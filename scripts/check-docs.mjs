@@ -18,8 +18,9 @@ const manifest = JSON.parse(read("paseo-plugin.json"));
 const requirement = manifest.requirements?.paseo ?? "";
 if (!requirement) fail("manifest 缺少 requirements.paseo");
 else {
-  for (const file of ["README.md", "README.zh-CN.md", "OVERVIEW.md"]) {
-    if (!read(file).includes(requirement)) fail(`${file} 未引用 requirements.paseo 的 "${requirement}"`);
+  for (const file of ["README.md", "README.zh-CN.md", "OVERVIEW.md", "OVERVIEW.zh-CN.md"]) {
+    if (!existsSync(join(root, file))) fail(`缺少 ${file}`);
+    else if (!read(file).includes(requirement)) fail(`${file} 未引用 requirements.paseo 的 "${requirement}"`);
     else ok(`${file} 含 requirements.paseo ${requirement}`);
   }
 }
@@ -34,6 +35,45 @@ else {
     else ok(`${file} 展示 icon`);
   }
 }
+
+// 2b. Marketplace listing: bilingual overviews, manifest media, and package payload.
+const pkg = JSON.parse(read("package.json"));
+const packageFiles = Array.isArray(pkg.files) ? pkg.files : [];
+const packageIncludes = (rel) =>
+  packageFiles.some((entry) => entry === rel || (entry.endsWith("/") && rel.startsWith(entry)) || entry === rel.split("/")[0]);
+if (!packageIncludes("OVERVIEW.md")) fail("package.json files 未包含 OVERVIEW.md");
+if (!packageFiles.includes("OVERVIEW.*.md")) fail("package.json files 未包含 OVERVIEW.*.md");
+for (const file of ["OVERVIEW.md", "OVERVIEW.zh-CN.md"]) {
+  if (!existsSync(join(root, file))) continue;
+  const images = [...read(file).matchAll(/!\[[^\]]*\]\(([^)\s]+)/g)].map((match) => match[1]);
+  if (images.length === 0) fail(`${file} 至少需要一张市场展示图`);
+  for (const url of images) {
+    if (!/^https:\/\/[^/?#]+/.test(url)) fail(`${file} 的图片必须是绝对 HTTPS URL（registry 不解析相对路径）：${url}`);
+  }
+  if (/\bpaseo plugin add\b|shields\.io/.test(read(file))) {
+    fail(`${file} 不得包含安装命令或 badge（registry overview 规范）`);
+  }
+}
+const mediaChecks = [
+  ["media", manifest.media],
+  ...Object.entries(manifest.translations ?? {}).map(([locale, entry]) => [`translations.${locale}.media`, entry?.media]),
+];
+for (const [label, media] of mediaChecks) {
+  if (!Array.isArray(media) || media.length === 0) {
+    fail(`paseo-plugin.json 缺少 ${label} 截图列表`);
+    continue;
+  }
+  for (const entry of media) {
+    if (/^https:\/\//.test(entry)) continue;
+    if (entry.startsWith("/") || entry.split("/").includes("..") || /[\\:?#]/.test(entry)) {
+      fail(`paseo-plugin.json ${label} 含非法相对路径：${entry}`);
+      continue;
+    }
+    if (!existsSync(join(root, entry))) fail(`paseo-plugin.json ${label} 文件不存在：${entry}`);
+    else if (!packageIncludes(entry)) fail(`package.json files 未包含市场媒体 ${entry}`);
+  }
+}
+if (manifest.media?.length) ok(`manifest media ${manifest.media.length} 张（含本地化 ${Object.keys(manifest.translations ?? {}).length} 组）`);
 
 // 3. Markdown files that may reference gotchas sections.
 const markdownFiles = [];

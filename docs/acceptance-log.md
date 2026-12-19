@@ -18,7 +18,7 @@
 | 8 | compact 视口（420px）渲染 | PASS |
 | 9 | 无未捕获控制台错误 | PASS |
 
-截图：`docs/webui-acceptance/shots/`（boot / im-screen / telegram-error / compact）。
+截图：`assets/screenshots/`（boot / im-screen / telegram-error / compact）。
 
 ### 验收期真实修复
 1. **telegram 网络层错误文案中文化**（`server/channels/telegram/index.ts`）：`fetch failed` 等 DNS/网络错误现为「无法连接 Telegram API（网络错误）。请检查本机网络对 api.telegram.org 的可达性，连接将自动重试。」
@@ -266,6 +266,6 @@ net.setDefaultAutoSelectFamily(false);
 - 审查修复 `83d581d`：H1 保存连接后旧 `config` prop 回滚已核对保存结果；M1 自身保存提示被 revision 同步清空；M2 保存中表单仍可编辑导致响应覆盖；M3 保存中卸载残留草稿；M4 草稿 store 按 `host.id` 隔离；M5 名称输入重挂载使用已核对 `name`；M6 补齐「关联的 Paseo 聊天无法恢复」文案规则与测试；L1 配对状态补 `none` 与 `Object.hasOwn`；L2 `missingField` 字段标签本地化；L3 附件保留/延迟补发文案对齐现状；L4 catalog 预扁平化 + translator 缓存；L6/L7 gotchas、status 与验收/设计文档对齐。
 - 验收脚本 `docs/webui-acceptance/accept.mjs` 默认面向 `https://app.paseo.sh/`，临时浏览器上下文使用中文宿主语言并逐个处理插件授权（仅允许 `paseo-im`，其余 18 个拒绝）；默认只读，`WEBUI_ALLOW_WRITE=1` 才创建无效 Telegram 连接走错误路径。
 - 实机结果（app.paseo.sh，Playwright）：13/13 PASS — 首屏加载、仅允许 paseo-im、侧栏 IM 入口、12 渠道列表、插件设置入口、Bot settings 分组、Bot settings / Language 双 tab、Save/Discard 可见、Telegram 表单、逐级返回渠道列表、iMessage macOS 提示、compact 视口、无未捕获控制台错误。随后加固授权弹窗等待逻辑，本地 WebUI（`http://127.0.0.1:6767/`）复跑 13/13 PASS；app.paseo.sh 二次复跑因代理连接中断未完成。
-- 截图：刷新 `docs/webui-acceptance/shots/02-im-screen*.png`、`02b-settings*.png`、`02c-language*.png`、`06-compact*.png`，新增 `07-plugin-auth*.png`；截图裁掉宿主侧栏与本机来源路径，授权弹窗 Host 值使用掩码。
-- 文档：新增中英双语图文指南 `docs/plugin-register.md` / `docs/en/plugin-register.md`；中英文 README 增加界面预览与推广图文入口；同步 `webui-acceptance.md`、`design.md`、`docs/README.md`、`docs/en/README.md` 图文与导航。
+- 截图：刷新 `assets/screenshots/im-screen*.png`、`settings*.png`、`language*.png`、`compact*.png`，新增 `plugin-auth*.png`；截图裁掉宿主侧栏与本机来源路径，授权弹窗 Host 值使用掩码。
+- 文档：新增中英双语图文指南 `docs/publisher-guide.md` / `docs/en/publisher-guide.md`；中英文 README 增加界面预览与推广图文入口；同步 `webui-acceptance.md`、`design.md`、`docs/README.md`、`docs/en/README.md` 图文与导航。
 - 未覆盖：默认只读验收未在真实连接上验证保存/冲突/Discard；WebUI 写入错误路径仅在设置 `WEBUI_ALLOW_WRITE=1` 时执行。

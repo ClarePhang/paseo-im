@@ -3,52 +3,66 @@
 <img src="assets/icon.png" width="96" height="96" alt="paseo-im logo">
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+[![CI](https://github.com/ClarePhang/paseo-im/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ClarePhang/paseo-im/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/ClarePhang/paseo-im)](https://github.com/ClarePhang/paseo-im/releases)
 ![Channels](https://img.shields.io/badge/IM%20channels-12-blue)
-![Platform](https://img.shields.io/badge/platform-Paseo-green)
+![Paseo](https://img.shields.io/badge/Paseo-%3E%3D0.16.0-green)
 
-Connect 12 IM channels to Paseo agents: Feishu (Lark), WeChat, DingTalk, WeCom (bot), WeCom (self-built app), QQ, Slack, Telegram, Discord, WhatsApp, iMessage, Matrix. Inbound IM message → bridged to the bound Paseo agent → reply delivered back in the channel's native shape (message edit / streaming card / typing / chunked text).
+**Connect 12 IM channels to Paseo agents.** Send a message from Feishu (Lark), WeChat, DingTalk, WeCom (bot), WeCom (self-built app), QQ, Slack, Telegram, Discord, WhatsApp, iMessage, or Matrix; the bound Paseo agent replies in the channel's native form — edited message, streaming card, typing indicator, or chunked text.
 
 [中文 / Chinese](./README.zh-CN.md)
 
-Reference implementations: [dsh-im](https://github.com/xmanrui/dsh-im) (channel protocol facts, MIT) and [paseo-telegram](https://github.com/Daaaaave/paseo-telegram) (plugin layout template, MIT).
+- **12 channels in one plugin** — credential fields or QR pairing per channel, with branded channel icons.
+- **Native progress replies** — streaming cards/messages, message edits, and typing indicators per platform.
+- **Routing and safety** — existing chat or per-conversation workspace agent, access allowlists, group admission, optimistic revision locking, replay protection, and timeout re-delivery.
+- **Bilingual settings** — separate **Bot settings** and **Language** tabs; the language preference (Auto / English / 简体中文) is stored per device.
 
-## Screenshots
+## Quick start
 
-![IM sidebar screen: 12 channels and plugin settings](docs/webui-acceptance/shots/02-im-screen-en.png)
-
-| Bot settings | Language |
-| --- | --- |
-| ![Bot settings](docs/webui-acceptance/shots/02b-settings-en.png) | ![Language preference](docs/webui-acceptance/shots/02c-language-en.png) |
-
-One plugin, twelve channels: branded channel icons, credential or QR pairing, native progress replies, and a bilingual settings surface (**Bot settings** / **Language**) with per-device language preference. Illustrated setup and `app.paseo.sh` plugin authorization: [Paseo plugin registration & installation](./docs/en/plugin-register.md) · [中文图文指南](./docs/plugin-register.md).
-
-## Live channel status
-
-| Channel | Status | Notes |
-| --- | --- | --- |
-| QQ / Telegram / WeChat | ✅ Live on this host | Official WS / long polling / iLink QR pairing |
-| Feishu / Discord | ✅ Community live-verified | Progress card and thread-message fixes verified live |
-| Other 7 channels | Adapters + unit tests | Live verification pending credentials |
-
-[docs/status.md](./docs/status.md) is the single source of truth for channel status, the defect fix index, and no-human acceptance commands; dated live records are in [docs/acceptance-log.md](./docs/acceptance-log.md).
-
-## Install
-
-Requires Paseo **0.16.0 or newer** (manifest `requirements.paseo: ">=0.16.0"`; the plugin loads the host's own `@getpaseo/client` at runtime instead of bundling a fixed copy, so a host upgrade is not rejected by a narrow version range).
-
-Install from npm / GitHub / the registry (published as TypeScript source; `npm ci --omit=dev --ignore-scripts` runs and builds at install):
+Requires Paseo **0.16.0 or newer** (manifest `requirements.paseo: ">=0.16.0"`; the plugin loads the host's own `@getpaseo/client` at runtime instead of bundling a fixed copy).
 
 ```sh
 paseo plugin add clarephang/im
 ```
 
-For a local directory: run `npm ci --omit=dev --ignore-scripts` inside it first (a directory source is built in place and does not run the manifest `build`), then:
+1. Install the plugin (published as TypeScript source; `npm ci --omit=dev --ignore-scripts` runs and builds at install).
+2. Open **IM** in the Paseo sidebar and choose a channel.
+3. Enter that platform's bot credentials or complete QR pairing, then choose a message destination (an existing Paseo chat or a workspace).
+
+For a local directory checkout, run `npm ci --omit=dev --ignore-scripts` inside it first (a directory source is built in place and does not run the manifest `build`), then:
 
 ```sh
 paseo plugin add /absolute/path/to/paseo-im
 ```
 
-An **IM** entry appears in the sidebar after install (the sidebar row and Command Center use the same inline SVG logo), and the plugin list/settings show `assets/icon.png`. For the full walkthrough — local install, `app.paseo.sh` plugin authorization, settings tabs, and the registry pre-publish checklist — see [Paseo plugin registration & installation](./docs/en/plugin-register.md).
+An **IM** entry appears in the sidebar after install (the sidebar row and Command Center use the same inline SVG logo), and the plugin list/settings show `assets/icon.png`. Full walkthrough — local install, `app.paseo.sh` plugin authorization, settings tabs, and the registry pre-publish checklist: [Paseo plugin publishing & installation](./docs/en/publisher-guide.md) · [中文图文指南](./docs/publisher-guide.md). Marketplace overview: [OVERVIEW.md](./OVERVIEW.md) · [OVERVIEW.zh-CN.md](./OVERVIEW.zh-CN.md).
+
+## Screenshots
+
+![IM sidebar screen: 12 channels and plugin settings](assets/screenshots/im-screen-en.png)
+
+| Bot settings | Language |
+| --- | --- |
+| ![Bot settings](assets/screenshots/settings-en.png) | ![Language preference](assets/screenshots/language-en.png) |
+
+## How it works
+
+```mermaid
+flowchart LR
+  IM[IM channel] --> Adapter[Channel adapter]
+  Adapter --> Bridge[Bridge: policy, routing, queue]
+  Bridge --> Agent[Paseo agent]
+  Agent --> Progress[Native progress reply]
+  Progress --> IM
+```
+
+Each connection runs a channel adapter in the plugin's daemon process: it holds the transport (long polling, WebSocket, Socket Mode, HTTP callback, or local Messages database), normalizes inbound messages, and sends replies through the platform API. A channel-agnostic bridge handles access policy, routing, per-conversation serialization, progress display, clarification questions, and timeout recovery.
+
+## Who it is for
+
+- **Personal multi-IM assistant** — talk to one Paseo agent from whichever messaging app is open.
+- **Per-conversation workspaces** — give each IM conversation its own agent with a selected provider, model, mode, thinking level, and system prompt.
+- **Approval workflows** — pair an owner chat and let bots+ notifications arrive in IM; approve with `批 <ref>` or deny with `拒 <ref>`.
 
 ## Channels
 
@@ -66,6 +80,8 @@ An **IM** entry appears in the sidebar after install (the sidebar row and Comman
 | WeChat | QR login + pairing code (iLink bot API) | typing (sendtyping) | private chat only; unofficial protocol, stability risk |
 | iMessage | none (macOS permissions) | direct final reply | macOS daemon only: Full Disk Access + Messages automation; unsupported on Linux |
 | Matrix | homeserver + accessToken, or password | m.replace edit + typing | E2EE not yet supported |
+
+Live verification status is tracked in [docs/status.md](./docs/status.md) (single source of truth): QQ / Telegram / WeChat are live on this host, Feishu / Discord are community live-verified, and the remaining adapters have unit tests pending credentials. Dated records are in [docs/acceptance-log.md](./docs/acceptance-log.md).
 
 ## Routing (message destination)
 
@@ -88,7 +104,7 @@ Saving a new destination automatically migrates per-conversation bindings that f
 
 ## Bot settings
 
-Image input limits (original size cap / per-image model cap / total cap / count), attachment retention, busy behavior (queue or steer), delayed re-delivery wait window.
+Image input limits (original size cap / per-image model cap / total cap / count), attachment retention (reserved setting; automatic cleanup is not yet implemented), busy behavior (queue or steer), delayed re-delivery wait window.
 
 Edit them in **Settings → Plugins → IM** (tabs **Bot settings** / **Language**), or open the same settings with the **Plugin settings** button on the IM sidebar screen. The sidebar screen is focused on channels and connections; Language is a per-device preference (Auto / English / 简体中文) that applies immediately to plugin-rendered content; host-rendered title labels still follow the Paseo app language.
 
@@ -96,10 +112,11 @@ Edit them in **Settings → Plugins → IM** (tabs **Bot settings** / **Language
 
 | Doc | Content |
 | --- | --- |
+| [OVERVIEW.md](./OVERVIEW.md) / [OVERVIEW.zh-CN.md](./OVERVIEW.zh-CN.md) | Marketplace overview (English / Chinese) |
 | [docs/README.md](./docs/README.md) | Documentation map: audience, living vs historical, single-source rules |
 | [docs/en/README.md](./docs/en/README.md) | English documentation map and language policy (deep docs are Chinese-canonical) |
-| [docs/en/plugin-register.md](./docs/en/plugin-register.md) | Illustrated plugin registration, installation, authorization, and verification guide |
-| [docs/plugin-register.md](./docs/plugin-register.md) | 插件注册与安装图文指南（中文） |
+| [docs/en/publisher-guide.md](./docs/en/publisher-guide.md) | Illustrated plugin publishing, installation, authorization, and verification guide |
+| [docs/publisher-guide.md](./docs/publisher-guide.md) | 插件发布与安装图文指南（中文） |
 | [docs/status.md](./docs/status.md) | Current status handbook: channel states, defect fix index (commit map), no-human acceptance commands, backlog |
 | [docs/gotchas.md](./docs/gotchas.md) | Pitfalls/experience/debugging knowledge base (runtime constraints, protocol traps, channel-specific items, forensics, version/install acceptance) |
 | [docs/acceptance-log.md](./docs/acceptance-log.md) | Dated live acceptance and fix records (appended over time) |
@@ -136,3 +153,5 @@ Layout: `server/channels/<channel>/` per-channel adapter (transport + normalize 
 ## License
 
 MIT — see [LICENSE](./LICENSE). Third-party attribution and dependency license audit: [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md). Channel protocol facts ported from xmanrui/dsh-im (MIT), with provenance noted in file headers. The WeChat and iMessage channels use unpublished or unofficial protocols; stability and account risk apply, and use implies acknowledgement and acceptance.
+
+Reference implementations: [dsh-im](https://github.com/xmanrui/dsh-im) (channel protocol facts, MIT) and [paseo-telegram](https://github.com/Daaaaave/paseo-telegram) (plugin layout template, MIT).

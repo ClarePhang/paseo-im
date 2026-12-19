@@ -1,10 +1,10 @@
-# Paseo Plugin Registration & Installation (Illustrated)
+# Paseo Plugin Publishing & Installation (Illustrated)
 
-[中文版本](../plugin-register.md)
+[中文版本](../publisher-guide.md)
 
-This guide covers registering, installing, authorizing, and verifying `paseo-im` in Paseo. The Paseo CLI has no standalone `paseo plugin register` subcommand; "registration" here means registering a plugin source with and trusting it into the local daemon (`paseo plugin add` / `install`), then authorizing it in the web client. Screenshots correspond to Paseo 0.21.x on `app.paseo.sh` / local WebUI (`http://127.0.0.1:6767/`).
+This guide is for publishers and maintainers: installing, authorizing, verifying, and publishing `paseo-im` in Paseo. The Paseo CLI has no standalone `paseo plugin register` subcommand; the marketplace listing is provided by the repository-root `OVERVIEW.md` / `OVERVIEW.zh-CN.md` and the `media` field in `paseo-plugin.json`. Screenshots correspond to Paseo 0.21.x on `app.paseo.sh` / local WebUI (`http://127.0.0.1:6767/`).
 
-![IM main screen: 12 channels and plugin settings](../webui-acceptance/shots/02-im-screen-en.png)
+![IM main screen: 12 channels and plugin settings](../../assets/screenshots/im-screen-en.png)
 
 ## 1. Prerequisites
 
@@ -45,7 +45,7 @@ paseo plugin reload paseo-im
 2. On first connect, the app asks "Allow plugin in this app?" for each installed plugin.
 3. Allow only **IM (`paseo-im`)** and choose **Don't allow** for the others. Plugins run unsandboxed; authorize only plugins you trust.
 
-![Plugin authorization dialog: allow only IM (paseo-im)](../webui-acceptance/shots/07-plugin-auth-en.png)
+![Plugin authorization dialog: allow only IM (paseo-im)](../../assets/screenshots/plugin-auth-en.png)
 
 ## 4. Verify the installation
 
@@ -56,9 +56,9 @@ paseo plugin logs paseo-im
 
 Expected: `running / enabled`, and `[paseo] Plugin ready` at the end of the log. An **IM** entry appears in the sidebar; open it to reach the 12-channel screen:
 
-![IM main screen (English)](../webui-acceptance/shots/02-im-screen-en.png)
+![IM main screen (English)](../../assets/screenshots/im-screen-en.png)
 
-Chinese host screenshots use [`02-im-screen.png`](../webui-acceptance/shots/02-im-screen.png).
+Chinese host screenshots use [`im-screen-zh.png`](../../assets/screenshots/im-screen-zh.png).
 
 ## 5. Settings tabs and language preference
 
@@ -66,19 +66,19 @@ The **Plugin settings** button opens two host tabs: **Bot settings** and **Langu
 
 | Bot settings | Language |
 | --- | --- |
-| ![Bot settings](../webui-acceptance/shots/02b-settings-en.png) | ![Language preference](../webui-acceptance/shots/02c-language-en.png) |
+| ![Bot settings](../../assets/screenshots/settings-en.png) | ![Language preference](../../assets/screenshots/language-en.png) |
 
 - **Bot settings**: image/attachment limits, busy behavior, delayed result wait window; the Save/Discard bar stays pinned above the content.
 - **Language**: Auto (follow Paseo app) / English / 简体中文; stored per device, applied immediately to plugin-rendered content; host-rendered labels still follow the Paseo app language.
-- Chinese screenshots: [`02b-settings.png`](../webui-acceptance/shots/02b-settings.png), [`02c-language.png`](../webui-acceptance/shots/02c-language.png).
+- Chinese screenshots: [`settings-zh.png`](../../assets/screenshots/settings-zh.png), [`language-zh.png`](../../assets/screenshots/language-zh.png).
 
 ## 6. Registry pre-publish checklist
 
-1. `paseo-plugin.json` has `id`, `name`, `description`, `icon`, `requirements.paseo`, and `build`; `package.json` `version` is bumped; README / README.zh-CN / OVERVIEW quote the same `requirements.paseo` string.
+1. `paseo-plugin.json` has `id`, `name`, `description`, `icon`, `requirements.paseo`, `build`, and `media`; `OVERVIEW.md` and `OVERVIEW.zh-CN.md` exist and quote the same `requirements.paseo` string; `package.json` `version` is bumped and `files` includes `OVERVIEW.*.md` plus the screenshot directory; `npm pack --dry-run` lists both overviews and screenshots.
 2. `npm run check:all` is green (typecheck, full tests, `check:package`, `check:runtime`, `check:docs`, redaction/link guards).
 3. On a clean copy, `paseo plugin add <source>` succeeds and `paseo plugin ls` reports `running / enabled`; `paseo plugin logs` shows `Plugin ready`.
 4. Re-run the WebUI acceptance on `app.paseo.sh` or local WebUI: `node docs/webui-acceptance/accept.mjs` (read-only by default; set `WEBUI_ALLOW_WRITE=1` to create a test connection).
-5. Screenshots must be sanitized: no real server IDs, local paths, private hostnames, or credentials. Capture to a temporary directory, review, then copy into `docs/webui-acceptance/shots/`.
+5. Screenshots must be sanitized: no real server IDs, local paths, private hostnames, or credentials. Capture to a temporary directory, review, then copy into `assets/screenshots/`; images inside `OVERVIEW*.md` must use absolute HTTPS URLs (the registry does not resolve relative paths).
 6. Disclose agent participation and model in the PR/release notes (see the repository PR template).
 
 ## 7. Troubleshooting
