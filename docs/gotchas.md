@@ -292,3 +292,29 @@ PASEO_HOME=$T paseo daemon stop --home $T
 **修复**：新增 `client/channel-icons.ts`（12 渠道品牌 SVG 映射 + `channelIcon(channel, fallback)`），`shared/channels.ts` 的 Lucide `icon` 仅保留作未知渠道 fallback；`client/screen.tsx` 改用 `<Icon icon={channelIcon(spec.id, spec.icon)} size={channelIconSize(spec.id)} color={channelIconTint(spec.id) ?? theme.colors.foregroundMuted} />`。单色品牌 SVG 用 `currentColor`，由 `CHANNEL_ICON_TINTS` 按渠道传品牌色；多色品牌保留固定品牌色、不设 tint；`CHANNEL_ICON_SIZES` 按图形留白给出 18–25px 光学尺寸；`wecom-app` 在 WeCom 图标上叠加应用角标并复用同一 SVG 常量；图标 path 参考 dsh-im `channel-logos.js`（Simple Icons CC0 / 内联识别矢量），来源写入 `THIRD_PARTY_NOTICES.md`。
 
 **验证**：`tests/client-channel-icons.test.ts` 对每个渠道断言 `findSvgIconProblem === null`、`viewBox` 存在、无重复 `id`、单色图标必有 tint 且多色图标无 tint、每个渠道有 16–26px 光学尺寸、`wecom-app` 与 `wecom` 图标不同，并覆盖未知渠道 fallback；本地 Web UI（daemon 0.21.6）实机 12 渠道均渲染品牌 SVG、单色图标计算颜色为品牌色、尺寸按映射生效、无 console error（详见 `acceptance-log.md`）。
+
+## 10. 定时任务结果与企业微信群绑定
+
+- **现象**：定时任务在 Paseo 完成，但已经绑定的企业微信群没有收到通知。
+- **根因**：插件的普通回复只消费 IM 入站任务。宿主的新会话计划有独立运行记录，不继承已有的 IM 绑定；普通 Agent 回合事件也不能区分定时任务和人工对话。
+- **修复**：在 `PASEO_HOME/paseo-im-schedule-groups.json` 为每条推送显式配置任务 ID、机器人连接 ID、已绑定的群键和聊天 ID。插件每 30 秒读取宿主运行记录，只投递 `enabledAt` 之后启动并已结束的轮次。不会发历史记录、普通对话、运行错误原文或未标记的完整输出。只有任务最终回复中唯一的 `<wecom-summary>…</wecom-summary>` 区块会加到成功通知中；缺少区块仍会发完成通知。
+- **验证**：`node --test tests/schedule-push.test.ts` 覆盖历史过滤、运行去重、失败通知、绑定检查和同群多机器人路由。
+
+配置示例（使用宿主 API 返回的完整任务 ID 和当前群绑定）：
+
+```json
+[
+  {
+    "scheduleId": "schedule-id",
+    "name": "定时巡检",
+    "connectionId": "00000000-0000-4000-8000-000000000001",
+    "group": "group:room-id",
+    "agentId": "agent-id",
+    "enabledAt": "2026-12-24T00:00:00.000Z"
+  }
+]
+```
+
+将文件放在宿主的 Paseo 主目录（`PASEO_HOME`）下。先在 IM 中把目标内部群固定到已有 Paseo 聊天，再填写该群对应的连接 ID、群键和聊天 ID。每个任务单独配置；`enabledAt` 使用 UTC 时间。缺少配置文件时不启用。
+
+在任务提示词中要求最终回复包含且只包含一个 `<wecom-summary>…</wecom-summary>` 区块，其中只能放可以公开给目标群的内容。机器人离线时，插件在后续轮询再检查。插件在发送前保存去重记录。若发送结果不确定，或者插件在保存记录后、发送前退出，该轮不会自动重发。

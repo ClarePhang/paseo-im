@@ -18,6 +18,8 @@
 
 会话绑定现状（`connections/<id>/state.json` 的 conversations）：QQ/TG/微信 DM 均指向共同对话 agent（target-agent）。修改去向请走 App「连接详情 → 消息去向」保存——save 时自动把跟随旧 agent 的会话绑定迁移/矫正（gotchas §5.8），无需手动清理。
 
+企业微信智能机器人可按任务启用绑定群推送。已通过模拟回归，实机定时推送尚未验收。
+
 ## 2. 缺陷修复索引（实机调试全记录，按主题）
 
 | 主题 | 现象 | 根因 | 细节 |
@@ -32,6 +34,7 @@
 | 全新安装构建失败（issue #1） | `paseo plugin add` 报 `Could not resolve type dependency "@getpaseo/client"`，侧栏无 IM 入口 | `@getpaseo/client` 只在 devDependencies，`npm ci --omit=dev` 后生产树无包，宿主构建器连 `import type` 也要解析 | gotchas §8（依赖位置已被 2026-12-05 运行时宿主 client 方案取代，见 §8「版本耦合」） |
 | Paseo 升级即拒装（0.17+） | 宿主升级后 `paseo plugin add` 被兼容范围拒绝 | runtime 打包固定 `@getpaseo/client` + 硬编码 appVersion，只能靠窄上界保平安 | gotchas §8「版本耦合」/ `tests/runtime-deps.test.ts` |
 | 飞书进度卡片降级纯文本（issue #11） | 日志报 `230001 invalid msg_type: card`，卡片实体创建成功但发送失败 | 发送 cardkit 卡片消息 `msg_type` 必须是 `interactive`，插件传了 `card` | gotchas §5.11 / `tests/channels/feishu.test.ts` |
+| 定时任务结果不进企业微信群 | 任务结束不触发 IM 回复 | 宿主定时运行与 IM 入站是独立链路 | gotchas §10 / `tests/schedule-push.test.ts` |
 | 关联 closed 聊天不可用（issue #9） | 发消息报“所选的 Paseo 聊天当前不可用（可能已归档）”，目标 agent 实际只处于 `closed` | 0.14.0 起空闲 1 小时回收为 `closed`（0.21.0 起也含 settled error）；插件 `refreshLinkedAgent` 用 `timeline.refetch()` 期望恢复，但 0.19+ 读历史不再加载 runtime，应调用 `reload()` | gotchas §5.10 / `tests/agents.test.ts` |
 | Paseo 0.19 飞书启动失败 | 连接详情报 `Cannot find module '@larksuiteoapi/node-sdk'` | 0.19 用共享 `plugin-process.js` 加载插件，`process.argv[1]` 指向 app.asar，运行时装载锚点失效 | gotchas §1「Paseo 0.19+ 追加约束」/ `tests/runtime-loader.test.ts` |
 | 钉钉退避期间删连接插件崩溃（issue #7） | 删除连接后 IM 入口消失，宿主报 `Plugin process exited: paseo-im` | `void ensureConnected()` 的后台 promise 在 stop abort `sleep` 时逃逸为 unhandledRejection | gotchas §5.12 / `tests/channels/dingtalk.test.ts` |

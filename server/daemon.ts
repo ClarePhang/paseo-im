@@ -17,6 +17,7 @@ import type { PaseoApi } from "./paseo-types.ts";
 export interface DaemonConnection {
   api: PaseoApi;
   serverId: string | null;
+  scheduleRuns(id: string): Promise<unknown>;
   close(): Promise<void>;
 }
 
@@ -32,7 +33,11 @@ interface HostClientModule {
       reconnect?: { enabled: boolean; baseDelayMs?: number; maxDelayMs?: number };
       logger?: { debug?(): void; info?(): void; warn?(): void; error?(): void };
     },
-  ): { connect(): Promise<void>; close(): Promise<void> };
+  ): {
+    connect(): Promise<void>;
+    close(): Promise<void>;
+    scheduleLogs?(options: { id: string }): Promise<{ runs: unknown; error: string | null }>;
+  };
 }
 
 interface HostApiModule {
@@ -146,6 +151,12 @@ export async function connectLocalDaemon(home: string): Promise<DaemonConnection
   return {
     api: apiModule.createPaseoApi(client),
     serverId: lock.serverId ?? null,
+    scheduleRuns: async (id) => {
+      if (!client.scheduleLogs) throw new Error("宿主不支持定时任务记录");
+      const result = await client.scheduleLogs({ id });
+      if (result.error) throw new Error("无法查询定时任务记录");
+      return result.runs;
+    },
     close: async () => {
       await client.close();
     },

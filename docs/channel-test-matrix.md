@@ -50,6 +50,8 @@ A✅（testConnection/token endpoint）B✅（4004 停连/瞬时退避）C✅（
 A✅（缺 Secret/Bot ID）B✅ C✅（图片/文件/混排/语音占位+无转写/去重重启/噪音）D✅（双预算分块/markdown/中文包装/sendMedia/空文件与超限拒绝）E✅（缓存帧流/无帧回退/卡过期回退）F⚠️（pairing 已实现，**测试未列**）G— H✅ I⚠️ J⚠️（replyTemplateCard 菜单卡未测）
 **缺口**：pairing 状态机用例；菜单模板卡；群/私聊发送路由显式断言。
 
+定时推送回归（`tests/schedule-push.test.ts`）覆盖群绑定校验、成功摘要与失败通知、离线等待以及按运行去重。同群的多个机器人按各自配置发送。
+
 ### wecom-app
 A✅（签名不符/畸形载荷）B✅（健康退避/多连接共享监听/stop 路由移除）C✅（XML 解密/图片两路/语音识别/MsgId 重试去重回空响应）D✅（2048 字节码点安全分块/被动首块+主动余块/sendMedia）E✅（被动窗口）F— G— H✅ I⚠️ J✅（加解密往返/token 跨请求缓存）
 **缺口**：JSON 明文分支；quote 引用归一；streamEnabled=false 路径。
