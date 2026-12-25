@@ -283,6 +283,8 @@ net.setDefaultAutoSelectFamily(false);
   - daemon 日志出现 `clientId: paseo-im | Client connected via hello | host localhost | peer local_ipc`——走的是 owner socket，不再是 TCP；
   - 4401 `Password required` 计数：reload 前 69 条（最后一条在 reload 前），reload 后 **0 条**；
   - 设置页去向选项对应的 `im.choices` RPC：此前 30s 超时，现在 **32ms** 返回（agents 19 / workspaces 9 / providers 3）；
-  - 插件日志正常到 `Plugin ready` 与 `event-dispatch is ready`，无新的投递失败。
+  - 插件日志正常到 `Plugin ready` 与 `event-dispatch is ready`，无新的投递失败；
+  - `im.list` 回到 `running: true / ready: true / lastError: null`（此前飞书投递整体失败）。
 - 门禁：`npm run check:all` 中 typecheck、check:package、check:runtime、check:docs、脱敏守卫全绿；`npm test` 仅剩 `tests/channels/imessage.test.ts`「非 macOS → ok=false 中文提示」一条失败——该用例断言 `process.platform` 非 macOS，在 macOS 机器上本就必然失败，改动前（未修改的 `main` 检出）同样失败，与本次改动无关。
-- 未覆盖：未做真实 IM 消息的端到端投递（需要用户在飞书侧发一条消息确认）；`paseo plugin reload` 只重启插件进程，未重启 daemon 本身。
+- 未覆盖：未做真实 IM 消息的端到端投递（需要在 IM 客户端发一条消息确认）；本机验证只重启了插件进程（`paseo plugin reload`），未重启 daemon 本身。
+- 本机状态：验证时把同一份补丁装到了本机已安装插件的 checkout 上（`paseo plugin reload paseo-im` 生效）。上游合并后 `paseo plugin update paseo-im` 会覆盖回官方版本。
