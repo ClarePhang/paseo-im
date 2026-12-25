@@ -2,7 +2,7 @@
 
 来源：paseo-im 验收期（2026-11-06/07）真实故障与修复。每条含 现象/根因/修复/验证，可复用于后续渠道联调与本插件维护。
 关联：`docs/design.md`（架构）、`docs/archive/plan.md`（历史验收标准）、`docs/acceptance-log.md`（实机验收流水）、`docs/webui-acceptance.md`（验收清单）、QQ 实机闭环修复提交链（按序：验收修复 → 归档轮换幂等键 → updateJob 落盘 → 随机键重建 → 模型 ID 切分 → 入站不预填，详见 docs/status.md 修复索引）。
-编号约定：§1–§4、§6–§9 为跨渠道/流程；§5.x 为渠道与平台专项（§5 为 QQ 专项，§5.5–§5.13 为网络/端差异/微信/飞书/钉钉/Discord 等实机坑）。
+编号约定：§1–§4、§6–§10 为跨渠道/流程；§5.x 为渠道与平台专项（§5 为 QQ 专项，§5.5–§5.16 为网络/端差异/微信/飞书/钉钉/Discord 等实机坑）。
 
 ---
 
@@ -292,3 +292,35 @@ PASEO_HOME=$T paseo daemon stop --home $T
 **修复**：新增 `client/channel-icons.ts`（12 渠道品牌 SVG 映射 + `channelIcon(channel, fallback)`），`shared/channels.ts` 的 Lucide `icon` 仅保留作未知渠道 fallback；`client/screen.tsx` 改用 `<Icon icon={channelIcon(spec.id, spec.icon)} size={channelIconSize(spec.id)} color={channelIconTint(spec.id) ?? theme.colors.foregroundMuted} />`。单色品牌 SVG 用 `currentColor`，由 `CHANNEL_ICON_TINTS` 按渠道传品牌色；多色品牌保留固定品牌色、不设 tint；`CHANNEL_ICON_SIZES` 按图形留白给出 18–25px 光学尺寸；`wecom-app` 在 WeCom 图标上叠加应用角标并复用同一 SVG 常量；图标 path 参考 dsh-im `channel-logos.js`（Simple Icons CC0 / 内联识别矢量），来源写入 `THIRD_PARTY_NOTICES.md`。
 
 **验证**：`tests/client-channel-icons.test.ts` 对每个渠道断言 `findSvgIconProblem === null`、`viewBox` 存在、无重复 `id`、单色图标必有 tint 且多色图标无 tint、每个渠道有 16–26px 光学尺寸、`wecom-app` 与 `wecom` 图标不同，并覆盖未知渠道 fallback；本地 Web UI（daemon 0.21.6）实机 12 渠道均渲染品牌 SVG、单色图标计算颜色为品牌色、尺寸按映射生效、无 console error（详见 `acceptance-log.md`）。
+
+## 10. Paseo 0.22 后插件连不上本地 daemon：owner socket 与 `local-credential`
+
+**现象**：daemon 进程在跑、插件也加载成功，但插件侧所有依赖 daemon 的动作全失败：
+
+```
+[paseo-im feishu/飞书 连接] 投递失败（om_xxx）：Error: 无法连接本地 Paseo daemon
+```
+
+设置页的「正在加载去向选项…」一直卡住（RPC 超时）。daemon 日志里每 5 秒一条：
+
+```
+Error handling message | code:4401 | reason:"Password required" | host 0.0.0.0:6767
+```
+
+**根因**：Paseo 0.22 改了本地认证机制。0.21 之前 daemon 会写 `~/.paseo/local-credential` 文件，插件拿它连 TCP 监听地址（`host:port`），daemon 认这个本地凭据。0.22 起：
+
+- daemon **不再写** `local-credential`（该文件只留在 CLI 端的读取代码与密钥黑名单里，没有写入方）；
+- 本地客户端改走 **owner unix socket**（`paseo.pid` 的 `ownerEndpoint`），服务端把该 socket 直接视为 `local_credential` 身份放行，**不需要密码**；
+- TCP 监听地址在没有 owner socket 时只接受明文密码，而 daemon 侧只有密码的 bcrypt 哈希，插件拿不到明文。
+
+插件的 `server/daemon.ts` 仍停在旧机制：固定连 `paseo.pid` 的 `listen`、固定读 `local-credential`。文件不存在 → 握手被拒 → 4401 循环 → 插件认为 daemon 不可达。**与插件自身版本无关**：0.22 之前的插件同样读这个文件，同样会在 0.22 上失败。
+
+**修复**：`server/daemon.ts` 按宿主 CLI 的同一套优先级选端点（`readDaemonTarget`）：
+
+1. `paseo.pid` 的 `ownerEndpoint` → 直接用 owner socket，**不带任何凭据**；
+2. `paseo.pid` 只有 `listen` 时，读 `worker-owner-endpoint.json`（原地升级场景：0.21 supervisor 托管 0.22 worker，supervisor 侧不发布 owner endpoint，由 worker 发布在自己的私有文件里；记录必须与当前 `pid`/`serverId` 匹配才采信）；
+3. 都没有 → 回退旧行为：连 `listen` + 读 `local-credential`（0.21 及更早的 daemon 仍需要它）。
+
+owner socket 路径是 Paseo home 的纯函数（`owner-<sha256(home)[0:16]>.sock`），daemon 重启后不变，所以重连不会因为路径漂移而失效——这点比 TCP 方案更稳。
+
+**验证**：`tests/daemon-target.test.ts` 覆盖四条分支（0.22 owner socket / 0.21 回退 TCP / 原地升级读 worker 记录 / 记录不匹配则忽略）。实机（Paseo 0.22.4，daemon 已设密码）：用宿主自带 `@getpaseo/client` 直接连 owner socket，**不带密码也不带 `local-credential`**，握手成功且 `agents.list` 正常返回；同一 daemon 用 TCP 地址连则报 `Password required`——两者对比即根因与修复的完整证据（详见 `acceptance-log.md`）。
