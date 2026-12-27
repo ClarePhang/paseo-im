@@ -43,6 +43,7 @@
 | 渠道图标品牌化 | 渠道图标为通用 Lucide，与各 IM 品牌不一致 | 宿主品牌图标不在 Lucide 集，改用自建内联品牌 SVG + 单色渠道品牌 tint | `4d4750a` / gotchas §5.16 / `client/channel-icons.ts` |
 | 设置页 Save/Discard 注意力 | 保存/放弃栏在页面底部，用户可能错过 | 操作栏移至内容上方固定显示，中英文坐标仍一致 | `e3757da` / gotchas §5.15 / [acceptance-log](./acceptance-log.md) |
 | WebUI 审查修复与图文验收 | 设置保存回滚、草稿跨 host、错误翻译缺口等 | 审查 H1+M+L1–L7 修复；app.paseo.sh 13/13 验收与截图刷新 | `83d581d` / [acceptance-log](./acceptance-log.md) / `docs/webui-acceptance/accept.mjs` |
+| Paseo 0.22 后插件连不上 daemon（飞书投递失败、设置页去向加载卡住） | daemon 已设密码且 0.22 不再写 `local-credential`，插件仍连 TCP 监听地址 → 4401 `Password required` 循环 | 端点选择改为宿主同一套优先级：owner socket 优先（服务端免密放行），回退 worker 记录与旧 TCP + `local-credential` | 本 PR / gotchas §10 / `tests/daemon-target.test.ts` |
 
 ## 3. 自测 / 验收命令集（全部无人工可跑）
 

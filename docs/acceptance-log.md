@@ -269,3 +269,22 @@ net.setDefaultAutoSelectFamily(false);
 - 截图：刷新 `assets/screenshots/im-screen*.png`、`settings*.png`、`language*.png`、`compact*.png`，新增 `plugin-auth*.png`；截图裁掉宿主侧栏与本机来源路径，授权弹窗 Host 值使用掩码。
 - 文档：新增中英双语图文指南 `docs/publisher-guide.md` / `docs/en/publisher-guide.md`；中英文 README 增加界面预览与推广图文入口；同步 `webui-acceptance.md`、`design.md`、`docs/README.md`、`docs/en/README.md` 图文与导航。
 - 未覆盖：默认只读验收未在真实连接上验证保存/冲突/Discard；WebUI 写入错误路径仅在设置 `WEBUI_ALLOW_WRITE=1` 时执行。
+
+## 本地 daemon 连接修复：owner socket 取代 `local-credential`（2026-12-25，Paseo 0.22.4）
+
+- 触发：飞书投递全部失败（`无法连接本地 Paseo daemon`），设置页去向选项一直加载不出来；daemon 日志每 5 秒一条 `code:4401 / reason:"Password required"`，来源 `127.0.0.1`。
+- 定位：daemon 进程存活、`paseo.pid` 正常，但 `~/.paseo/local-credential` 不存在——Paseo 0.22 取消了该文件的写入；`paseo.pid` 里已有 `ownerEndpoint`，服务端把 owner socket 直接按 `local_credential` 放行（无需密码），而插件仍固定连 TCP 监听地址并读那个已无人写的文件。宿主 CLI 走 owner socket 因此正常。
+- 修复：`server/daemon.ts` 新增 `readDaemonTarget`，端点优先级与宿主一致——`paseo.pid` 的 `ownerEndpoint` → `worker-owner-endpoint.json`（原地升级时的 supervisor/worker 组合）→ 旧路径（TCP + `local-credential`）；owner socket 分支不传任何凭据。
+- 实机验证（Paseo 0.22.4，已设密码的真实 daemon）：
+  - owner socket + 无凭据 → 握手成功，`agents.list` 正常返回条目；
+  - 同一 daemon 的 TCP 地址 + 无凭据 → `Password required`（对照实验，锁定根因）；
+  - `tests/daemon-target.test.ts` 覆盖 0.22 owner socket / 0.21 回退 TCP / 原地升级 worker 记录 / 记录不匹配忽略 / 损坏锁文件五条分支，全部通过。
+- 生产验证（本机真实 daemon，插件目录源装上补丁后 `paseo plugin reload paseo-im`）：
+  - daemon 日志出现 `clientId: paseo-im | Client connected via hello | host localhost | peer local_ipc`——走的是 owner socket，不再是 TCP；
+  - 4401 `Password required` 计数：reload 前 69 条（最后一条在 reload 前），reload 后 **0 条**；
+  - 设置页去向选项对应的 `im.choices` RPC：此前 30s 超时，现在 **32ms** 返回（agents 19 / workspaces 9 / providers 3）；
+  - 插件日志正常到 `Plugin ready` 与 `event-dispatch is ready`，无新的投递失败；
+  - `im.list` 回到 `running: true / ready: true / lastError: null`（此前飞书投递整体失败）。
+- 门禁：`npm run check:all` 中 typecheck、check:package、check:runtime、check:docs、脱敏守卫全绿；`npm test` 仅剩 `tests/channels/imessage.test.ts`「非 macOS → ok=false 中文提示」一条失败——该用例断言 `process.platform` 非 macOS，在 macOS 机器上本就必然失败，改动前（未修改的 `main` 检出）同样失败，与本次改动无关。
+- 未覆盖：未做真实 IM 消息的端到端投递（需要在 IM 客户端发一条消息确认）；本机验证只重启了插件进程（`paseo plugin reload`），未重启 daemon 本身。
+- 本机状态：验证时把同一份补丁装到了本机已安装插件的 checkout 上（`paseo plugin reload paseo-im` 生效）。上游合并后 `paseo plugin update paseo-im` 会覆盖回官方版本。
