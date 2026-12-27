@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import type { Connection } from "../shared/config.ts";
 import { UserFacingError, userMessage } from "../shared/errors.ts";
 import type { ImSettings } from "../shared/settings.ts";
-import type { PaseoImTargetEntry } from "./bots-contract.ts";
+import { sensitivePatternHit, type PaseoImTargetEntry } from "./bots-contract.ts";
 import { conversationKey as keyOf, type NormalizedMessage } from "../shared/model.ts";
 import {
   questionAnswers,
@@ -163,16 +163,7 @@ export class Bridge {
     if (!targets.length || !text) return null;
     const target = resolveTarget(this.deps.config(), job.conversationKey, targets);
     if (!target || target.kind !== "agent") return null;
-    const entry = targets.find((candidate) => candidate.agentId === target.agentId && candidate.sensitiveCheck);
-    if (!entry) return null;
-    for (const pattern of entry.patterns) {
-      try {
-        if (new RegExp(pattern, "u").test(text)) return pattern;
-      } catch {
-        // 契约下发的非法正则：跳过该条，继续检查其余模式。
-      }
-    }
-    return null;
+    return sensitivePatternHit(targets, target.agentId, text);
   }
 
   /** 整条拦截：答案不落盘、不发送；breadcrumb（含命中模式名）+ 计数；

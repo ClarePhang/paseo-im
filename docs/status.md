@@ -18,6 +18,8 @@
 
 会话绑定现状（`connections/<id>/state.json` 的 conversations）：QQ/TG/微信 DM 均指向共同对话 agent（target-agent）。修改去向请走 App「连接详情 → 消息去向」保存——save 时自动把跟随旧 agent 的会话绑定迁移/矫正（gotchas §5.8），无需手动清理。
 
+企业微信智能机器人可按任务启用绑定群推送。已通过模拟回归，实机定时推送尚未验收。
+
 ## 2. 缺陷修复索引（实机调试全记录，按主题）
 
 | 主题 | 现象 | 根因 | 细节 |
@@ -32,6 +34,7 @@
 | 全新安装构建失败（issue #1） | `paseo plugin add` 报 `Could not resolve type dependency "@getpaseo/client"`，侧栏无 IM 入口 | `@getpaseo/client` 只在 devDependencies，`npm ci --omit=dev` 后生产树无包，宿主构建器连 `import type` 也要解析 | gotchas §8（依赖位置已被 2026-12-05 运行时宿主 client 方案取代，见 §8「版本耦合」） |
 | Paseo 升级即拒装（0.17+） | 宿主升级后 `paseo plugin add` 被兼容范围拒绝 | runtime 打包固定 `@getpaseo/client` + 硬编码 appVersion，只能靠窄上界保平安 | gotchas §8「版本耦合」/ `tests/runtime-deps.test.ts` |
 | 飞书进度卡片降级纯文本（issue #11） | 日志报 `230001 invalid msg_type: card`，卡片实体创建成功但发送失败 | 发送 cardkit 卡片消息 `msg_type` 必须是 `interactive`，插件传了 `card` | gotchas §5.11 / `tests/channels/feishu.test.ts` |
+| 定时任务结果不进企业微信群 | 任务结束不触发 IM 回复 | 宿主定时运行与 IM 入站是独立链路 | gotchas §11 / `tests/schedule-push.test.ts` |
 | 关联 closed 聊天不可用（issue #9） | 发消息报“所选的 Paseo 聊天当前不可用（可能已归档）”，目标 agent 实际只处于 `closed` | 0.14.0 起空闲 1 小时回收为 `closed`（0.21.0 起也含 settled error）；插件 `refreshLinkedAgent` 用 `timeline.refetch()` 期望恢复，但 0.19+ 读历史不再加载 runtime，应调用 `reload()` | gotchas §5.10 / `tests/agents.test.ts` |
 | Paseo 0.19 飞书启动失败 | 连接详情报 `Cannot find module '@larksuiteoapi/node-sdk'` | 0.19 用共享 `plugin-process.js` 加载插件，`process.argv[1]` 指向 app.asar，运行时装载锚点失效 | gotchas §1「Paseo 0.19+ 追加约束」/ `tests/runtime-loader.test.ts` |
 | 钉钉退避期间删连接插件崩溃（issue #7） | 删除连接后 IM 入口消失，宿主报 `Plugin process exited: paseo-im` | `void ensureConnected()` 的后台 promise 在 stop abort `sleep` 时逃逸为 unhandledRejection | gotchas §5.12 / `tests/channels/dingtalk.test.ts` |
@@ -43,7 +46,7 @@
 | 渠道图标品牌化 | 渠道图标为通用 Lucide，与各 IM 品牌不一致 | 宿主品牌图标不在 Lucide 集，改用自建内联品牌 SVG + 单色渠道品牌 tint | `4d4750a` / gotchas §5.16 / `client/channel-icons.ts` |
 | 设置页 Save/Discard 注意力 | 保存/放弃栏在页面底部，用户可能错过 | 操作栏移至内容上方固定显示，中英文坐标仍一致 | `e3757da` / gotchas §5.15 / [acceptance-log](./acceptance-log.md) |
 | WebUI 审查修复与图文验收 | 设置保存回滚、草稿跨 host、错误翻译缺口等 | 审查 H1+M+L1–L7 修复；app.paseo.sh 13/13 验收与截图刷新 | `83d581d` / [acceptance-log](./acceptance-log.md) / `docs/webui-acceptance/accept.mjs` |
-| Paseo 0.22 后插件连不上 daemon（飞书投递失败、设置页去向加载卡住） | daemon 已设密码且 0.22 不再写 `local-credential`，插件仍连 TCP 监听地址 → 4401 `Password required` 循环 | 端点选择改为宿主同一套优先级：owner socket 优先（服务端免密放行），回退 worker 记录与旧 TCP + `local-credential` | 本 PR / gotchas §10 / `tests/daemon-target.test.ts` |
+| Paseo 0.22 后插件连不上 daemon（飞书投递失败、设置页去向加载卡住） | daemon 已设密码且 0.22 不再写 `local-credential`，插件仍连 TCP 监听地址 → 4401 `Password required` 循环 | 端点选择改为宿主同一套优先级：owner socket 优先（服务端免密放行），回退 worker 记录与旧 TCP + `local-credential` | `a8aa339` / gotchas §10 / `tests/daemon-target.test.ts` |
 
 ## 3. 自测 / 验收命令集（全部无人工可跑）
 

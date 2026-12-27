@@ -10,7 +10,7 @@ import { CHANNEL_SPECS } from "../shared/channels.ts";
 import { CHANNEL_IDS, type ChannelId } from "../shared/model.ts";
 import { imSettings, type ImSettings } from "../shared/settings.ts";
 import { Bridge } from "./bridge.ts";
-import { BotsContractLoader } from "./bots-contract.ts";
+import { BotsContractLoader, sensitivePatternHit } from "./bots-contract.ts";
 import { connectLocalDaemon, type DaemonConnection } from "./daemon.ts";
 import { DeferredRegistry } from "./deferred.ts";
 import { sleep } from "./files.ts";
@@ -20,6 +20,7 @@ import { AgentQueue } from "./queue.ts";
 import { Registry } from "./registry.ts";
 import { SecretStore } from "./secret-store.ts";
 import { migrateBindingTargets, Router } from "./routing.ts";
+import { watchSchedulePush } from "./schedule-push.ts";
 import { StateStore } from "./state-store.ts";
 import { CHANNEL_DEFINITIONS } from "./channels/registry.ts";
 import { mapProviderChoices } from "./choices.ts";
@@ -64,6 +65,7 @@ export class Manager {
   private readonly botsContract: BotsContractLoader;
   private daemonConnection: DaemonConnection | null = null;
   private daemonPromise: Promise<PaseoApi> | null = null;
+  private schedulePushTask?: Promise<void>;
   private readSettings: () => Promise<ImSettings> = async () => imSettings.schema.parse({});
 
   readonly home: string;
@@ -109,10 +111,40 @@ export class Manager {
         });
       }
     }
+    if (this.controller.signal.aborted) return;
+    this.schedulePushTask = watchSchedulePush({
+      configPath: join(this.home, "paseo-im-schedule-groups.json"),
+      stateDir: join(this.root, "schedule-push"),
+      connection: (id) => this.registry.get(id),
+      ready: (id) => this.ready.has(id),
+      runs: async (id) => {
+        await this.daemon();
+        return this.daemonConnection!.scheduleRuns(id);
+      },
+      canSend: async (id) => {
+        const entry = this.active.get(id);
+        if (!entry) return false;
+        if (entry.adapter.testConnection) {
+          const result = await entry.adapter.testConnection().catch(() => ({ ok: false }));
+          return result.ok;
+        }
+        return this.ready.has(id);
+      },
+      sensitive: (agentId, text) => sensitivePatternHit(this.botsContract.all, agentId, text),
+      send: async (id, chatId, text) => {
+        const entry = this.active.get(id);
+        if (!entry) throw new Error("机器人未连接");
+        await entry.adapter.sendText({ chatId, text });
+        console.log("[paseo-im schedule-push] 已向绑定群发送一次定时任务通知。");
+      },
+      warn: (message) => console.warn(`[paseo-im schedule-push] ${message}`),
+      signal: this.controller.signal,
+    });
   }
 
   async stop(): Promise<void> {
     this.controller.abort();
+    await this.schedulePushTask;
     this.deferred.stop();
     await this.botsContract.stop().catch(() => {});
     for (const attempt of this.attempts.values()) await attempt.session.stop().catch(() => {});
