@@ -43,6 +43,26 @@ export type PaseoImTargetEntry = PaseoImTargetsV1["targets"][number];
 
 export type BreadcrumbLog = (level: "info" | "warn" | "error", message: string) => void;
 
+/** F23 出站敏感模式检查：按 agentId 找敏感检查契约条目并逐条匹配。
+ * 非法正则跳过，不阻塞发送；返回命中的模式名（null = 放行）。 */
+export function sensitivePatternHit(
+  targets: readonly PaseoImTargetEntry[],
+  agentId: string,
+  text: string,
+): string | null {
+  if (!targets.length || !text) return null;
+  const entry = targets.find((candidate) => candidate.agentId === agentId && candidate.sensitiveCheck);
+  if (!entry) return null;
+  for (const pattern of entry.patterns) {
+    try {
+      if (new RegExp(pattern, "u").test(text)) return pattern;
+    } catch {
+      // 契约下发的非法正则：跳过该条，继续检查其余模式。
+    }
+  }
+  return null;
+}
+
 /** 契约目录：$PASEO_HOME/plugin-data/bots-contract/（home 为空时回退 env/默认 HOME）。 */
 export function botsContractDir(home: string = process.env.PASEO_HOME || join(homedir(), ".paseo")): string {
   return join(home || process.env.PASEO_HOME || join(homedir(), ".paseo"), "plugin-data", "bots-contract");

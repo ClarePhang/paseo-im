@@ -27,12 +27,14 @@ const runsSchema = z.array(z.object({
 type Route = z.output<typeof routeSchema>;
 type Run = z.output<typeof runsSchema>[number];
 
-interface SchedulePushDeps {
+export interface SchedulePushDeps {
   configPath: string;
   stateDir: string;
   connection: (id: string) => Connection | undefined;
   ready: (id: string) => boolean;
   runs: (id: string) => Promise<unknown>;
+  canSend: (connectionId: string) => Promise<boolean>;
+  sensitive: (agentId: string, text: string) => string | null;
   send: (connectionId: string, chatId: string, text: string) => Promise<void>;
   warn: (message: string) => void;
   signal: AbortSignal;
@@ -75,10 +77,17 @@ export async function pollSchedulePush(deps: SchedulePushDeps): Promise<void> {
         const difference = cursor ? Date.parse(endedAt) - Date.parse(cursor.endedAt) : 1;
         if (difference < 0 || (difference === 0 && cursor?.ids.includes(run.id))) continue;
         if (deps.signal.aborted || !deps.ready(route.connectionId) || chatFor(route, deps.connection(route.connectionId)) !== chatId) break;
+        if (!(await deps.canSend(route.connectionId))) break;
+        const text = message(route.name, run);
+        const hit = deps.sensitive(route.agentId, text);
         cursor = { endedAt, ids: difference === 0 ? [...cursor!.ids, run.id] : [run.id] };
         await atomicWrite(path, cursor);
+        if (hit) {
+          deps.warn(`定时任务推送命中敏感模式「${hit}」，已拦截不发送。`);
+          continue;
+        }
         if (deps.signal.aborted || !deps.ready(route.connectionId) || chatFor(route, deps.connection(route.connectionId)) !== chatId) break;
-        await deps.send(route.connectionId, chatId, message(route.name, run)).catch(() => {
+        await deps.send(route.connectionId, chatId, text).catch(() => {
           deps.warn("一次定时任务群推送未确认送达；为避免重复，不会自动重发。");
         });
       }

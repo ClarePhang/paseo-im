@@ -297,8 +297,8 @@ PASEO_HOME=$T paseo daemon stop --home $T
 
 - **现象**：定时任务在 Paseo 完成，但已经绑定的企业微信群没有收到通知。
 - **根因**：插件的普通回复只消费 IM 入站任务。宿主的新会话计划有独立运行记录，不继承已有的 IM 绑定；普通 Agent 回合事件也不能区分定时任务和人工对话。
-- **修复**：在 `PASEO_HOME/paseo-im-schedule-groups.json` 为每条推送显式配置任务 ID、机器人连接 ID、已绑定的群键和聊天 ID。插件每 30 秒读取宿主运行记录，只投递 `enabledAt` 之后启动并已结束的轮次。不会发历史记录、普通对话、运行错误原文或未标记的完整输出。只有任务最终回复中唯一的 `<wecom-summary>…</wecom-summary>` 区块会加到成功通知中；缺少区块仍会发完成通知。
-- **验证**：`node --test tests/schedule-push.test.ts` 覆盖历史过滤、运行去重、失败通知、绑定检查和同群多机器人路由。
+- **修复**：在 `PASEO_HOME/paseo-im-schedule-groups.json` 为每条推送显式配置任务 ID、机器人连接 ID、已绑定的群键和聊天 ID。插件每 30 秒读取宿主运行记录，只投递 `enabledAt` 之后启动并已结束的轮次。不会发历史记录、普通对话、运行错误原文或未标记的完整输出。只有任务最终回复中唯一的 `<wecom-summary>…</wecom-summary>` 区块会加到成功通知中；缺少区块仍会发完成通知。发送前按 bots+ 契约的 sensitiveCheck 模式拦截敏感内容；机器人连接不在线时不推进游标，恢复后再发送。
+- **验证**：`node --test tests/schedule-push.test.ts` 覆盖历史过滤、运行去重、失败通知、绑定检查、敏感模式拦截、离线不推进游标、同群多机器人路由与 `scheduleRuns` 接线。
 
 配置示例（使用宿主 API 返回的完整任务 ID 和当前群绑定）：
 

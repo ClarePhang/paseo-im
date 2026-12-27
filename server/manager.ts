@@ -10,7 +10,7 @@ import { CHANNEL_SPECS } from "../shared/channels.ts";
 import { CHANNEL_IDS, type ChannelId } from "../shared/model.ts";
 import { imSettings, type ImSettings } from "../shared/settings.ts";
 import { Bridge } from "./bridge.ts";
-import { BotsContractLoader } from "./bots-contract.ts";
+import { BotsContractLoader, sensitivePatternHit } from "./bots-contract.ts";
 import { connectLocalDaemon, type DaemonConnection } from "./daemon.ts";
 import { DeferredRegistry } from "./deferred.ts";
 import { sleep } from "./files.ts";
@@ -121,6 +121,16 @@ export class Manager {
         await this.daemon();
         return this.daemonConnection!.scheduleRuns(id);
       },
+      canSend: async (id) => {
+        const entry = this.active.get(id);
+        if (!entry) return false;
+        if (entry.adapter.testConnection) {
+          const result = await entry.adapter.testConnection().catch(() => ({ ok: false }));
+          return result.ok;
+        }
+        return this.ready.has(id);
+      },
+      sensitive: (agentId, text) => sensitivePatternHit(this.botsContract.all, agentId, text),
       send: async (id, chatId, text) => {
         const entry = this.active.get(id);
         if (!entry) throw new Error("机器人未连接");

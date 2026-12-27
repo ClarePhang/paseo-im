@@ -21,6 +21,10 @@ export interface DaemonConnection {
   close(): Promise<void>;
 }
 
+export interface ScheduleLogsClient {
+  scheduleLogs?(options: { id: string }): Promise<{ runs: unknown; error: string | null }>;
+}
+
 interface HostClientModule {
   createHostClient(
     connection: string,
@@ -36,8 +40,7 @@ interface HostClientModule {
   ): {
     connect(): Promise<void>;
     close(): Promise<void>;
-    scheduleLogs?(options: { id: string }): Promise<{ runs: unknown; error: string | null }>;
-  };
+  } & ScheduleLogsClient;
 }
 
 interface HostApiModule {
@@ -106,6 +109,15 @@ async function packageVersion(file: string, name: string): Promise<string | null
   return null;
 }
 
+/** Read a schedule's run records through the host client, translating its
+ * `{ runs, error }` payload into either runs or an error for the watcher. */
+export async function readScheduleRuns(client: ScheduleLogsClient, id: string): Promise<unknown> {
+  if (!client.scheduleLogs) throw new Error("宿主不支持定时任务记录");
+  const result = await client.scheduleLogs({ id });
+  if (result.error) throw new Error("无法查询定时任务记录");
+  return result.runs;
+}
+
 export async function connectLocalDaemon(home: string): Promise<DaemonConnection> {
   const lock: { pid?: number; listen?: string; serverId?: string } = JSON.parse(
     await readFile(join(home, "paseo.pid"), "utf8"),
@@ -151,12 +163,7 @@ export async function connectLocalDaemon(home: string): Promise<DaemonConnection
   return {
     api: apiModule.createPaseoApi(client),
     serverId: lock.serverId ?? null,
-    scheduleRuns: async (id) => {
-      if (!client.scheduleLogs) throw new Error("宿主不支持定时任务记录");
-      const result = await client.scheduleLogs({ id });
-      if (result.error) throw new Error("无法查询定时任务记录");
-      return result.runs;
-    },
+    scheduleRuns: (id) => readScheduleRuns(client, id),
     close: async () => {
       await client.close();
     },
