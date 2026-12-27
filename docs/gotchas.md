@@ -323,4 +323,4 @@ Error handling message | code:4401 | reason:"Password required" | host 0.0.0.0:6
 
 owner socket 路径是 Paseo home 的纯函数（`owner-<sha256(home)[0:16]>.sock`），daemon 重启后不变，所以重连不会因为路径漂移而失效——这点比 TCP 方案更稳。
 
-**验证**：`tests/daemon-target.test.ts` 覆盖四条分支（0.22 owner socket / 0.21 回退 TCP / 原地升级读 worker 记录 / 记录不匹配则忽略）。实机（Paseo 0.22.4，daemon 已设密码）：用宿主自带 `@getpaseo/client` 直接连 owner socket，**不带密码也不带 `local-credential`**，握手成功且 `agents.list` 正常返回；同一 daemon 用 TCP 地址连则报 `Password required`——两者对比即根因与修复的完整证据（详见 `acceptance-log.md`）。
+**验证**：`tests/daemon-target.test.ts` 覆盖五条分支（0.22 owner socket / 0.21 回退 TCP / 原地升级读 worker 记录 / 记录不匹配则忽略 / 损坏锁文件），并校验 worker 记录进程存活、启动时间与 bootId。实机（Paseo 0.22.4，daemon 已设密码）：用宿主自带 `@getpaseo/client` 直接连 owner socket，**不带密码也不带 `local-credential`**，握手成功且 `agents.list` 正常返回；同一 daemon 用 TCP 地址连则报 `Password required`——两者对比即根因与修复的完整证据（详见 `acceptance-log.md`）。

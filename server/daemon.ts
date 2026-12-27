@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { access, readFile, realpath } from "node:fs/promises";
+import { uptime } from "node:os";
 import { createRequire } from "node:module";
 import { delimiter, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -199,6 +201,8 @@ async function readWorkerOwnerEndpoint(home: string, lock: DaemonLock): Promise<
     supervisorPid?: number;
     serverId?: string;
     ownerEndpoint?: string;
+    startedAt?: string;
+    bootId?: string;
   };
   try {
     record = JSON.parse(raw);
@@ -206,16 +210,51 @@ async function readWorkerOwnerEndpoint(home: string, lock: DaemonLock): Promise<
     return null;
   }
   if (
+    typeof record.pid !== "number" ||
     !Number.isSafeInteger(record.pid) ||
+    typeof record.supervisorPid !== "number" ||
     !Number.isSafeInteger(record.supervisorPid) ||
     record.supervisorPid !== lock.pid ||
     record.serverId !== lock.serverId ||
     typeof record.ownerEndpoint !== "string" ||
-    record.ownerEndpoint.length === 0
+    record.ownerEndpoint.length === 0 ||
+    typeof record.startedAt !== "string" ||
+    (record.bootId !== undefined && typeof record.bootId !== "string") ||
+    !isWorkerRecordRunning(record.pid, record.startedAt, record.bootId)
   ) {
     return null;
   }
   return record.ownerEndpoint;
+}
+
+/** Mirrors the host's `isStampedProcessRunning`: a worker record is trusted only
+ * while the worker it names is still alive in the current boot. */
+function isWorkerRecordRunning(pid: number, startedAt: string, bootId?: string): boolean {
+  if (!writtenDuringThisBoot(startedAt, bootId)) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
+
+/** Mirrors the host's boot stamping: bootId disambiguates Linux VM resumes,
+ * while wall-clock/uptime covers platforms without `/proc` boot ids. */
+function writtenDuringThisBoot(startedAt: string, bootId?: string): boolean {
+  const thisBoot = currentBootId();
+  if (bootId && thisBoot) return bootId === thisBoot;
+  const stamped = Date.parse(startedAt);
+  if (Number.isNaN(stamped)) return false;
+  return stamped >= Date.now() - uptime() * 1000 - 5_000;
+}
+
+function currentBootId(): string | null {
+  try {
+    return readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim() || null;
+  } catch {
+    return null;
+  }
 }
 
 /** The `local-credential` file the pre-0.22 TCP listener accepted. */
