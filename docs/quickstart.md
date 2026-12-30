@@ -1,6 +1,6 @@
 # Telegram 5 分钟快速上手
 
-![Telegram 接入演示](../assets/quickstart-telegram-zh.gif)
+![Telegram 接入演示](./assets/quickstart-telegram-zh.gif)
 
 从安装插件到在 Telegram 里收到 Paseo agent 回复的最短路径。
 
@@ -74,6 +74,6 @@ token 被拒时，连接行显示 **需要关注** 并给出原因；重新从 B
 
 ## 下一步
 
-- 12 个渠道的凭据与实机验证状态：[README.zh-CN.md](../../README.zh-CN.md#接入渠道) · [docs/status.md](./status.md) §1。
-- 路由、访问策略与安全模型：[README.zh-CN.md](../../README.zh-CN.md#消息去向)。
+- 12 个渠道的凭据与实机验证状态：[README.zh-CN.md](../README.zh-CN.md) · [docs/status.md](./status.md) §1。
+- 路由、访问策略与安全模型：[README.zh-CN.md](../README.zh-CN.md)。
 - 插件安装、授权与发布细节：[publisher-guide.md](./publisher-guide.md)。

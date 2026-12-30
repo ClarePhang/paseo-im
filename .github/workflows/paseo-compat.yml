@@ -1,0 +1,41 @@
+name: Paseo compatibility
+
+on:
+  schedule:
+    # Weekly: catch a new Paseo release breaking the plugin before users do.
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/paseo-compat.yml"
+      - "scripts/smoke-paseo-compat.mjs"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Paseo ${{ matrix.paseo }} · ${{ matrix.source }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - paseo: latest
+            source: repo
+          - paseo: latest
+            source: registry
+          - paseo: "0.16.0"
+            source: repo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install plugin dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install Paseo ${{ matrix.paseo }}
+        run: npm install --global "@getpaseo/cli@${{ matrix.paseo }}"
+      - name: Smoke install, RPC handshake, and plugin lifecycle
+        run: node scripts/smoke-paseo-compat.mjs --source "${{ matrix.source }}"

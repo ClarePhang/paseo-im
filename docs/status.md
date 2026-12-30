@@ -71,6 +71,13 @@ cd "$(git rev-parse --show-toplevel)" && node scripts/verify-pairing.mjs
 ```
 
 ```sh run
+# Paseo 兼容冒烟（隔离 PASEO_HOME + 当前 PATH 上的 paseo：安装 → im.list/im.choices → reload → disable/enable；失败保留 temp home 与 daemon.log）
+cd "$(git rev-parse --show-toplevel)" && node scripts/smoke-paseo-compat.mjs
+```
+
+每周 CI（`.github/workflows/paseo-compat.yml`）对 `@getpaseo/cli@latest`（仓库源码 + registry pin）与清单下界 `0.16.0`（仓库源码）跑同一冒烟；兼容矩阵见 [README](../README.md) / [README.zh-CN](../README.zh-CN.md)。
+
+```sh run
 # 通道绑定对齐自检：三条连接 im.save 一次（reconcile 会话绑定到 routing 期望值）
 cd "$(git rev-parse --show-toplevel)" && timeout 60 node --input-type=module -e "
 import { createRequire } from 'node:module';

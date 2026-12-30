@@ -74,6 +74,6 @@ You can confirm the credential at any time with **Test connection** on the conne
 
 ## Next steps
 
-- All 12 channels, credentials, and live-verification status: [README](../../README.md#channels) · [docs/status.md](../status.md) §1.
-- Routing, access policy, and security model: [README](../../README.md#routing-message-destination).
+- All 12 channels, credentials, and live-verification status: [README](../../README.md) · [docs/status.md](../status.md) §1.
+- Routing, access policy, and security model: [README](../../README.md).
 - Plugin install, authorization, and publishing details: [publisher-guide.md](./publisher-guide.md).

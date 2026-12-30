@@ -5,6 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![CI](https://github.com/ClarePhang/paseo-im/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ClarePhang/paseo-im/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/ClarePhang/paseo-im)](https://github.com/ClarePhang/paseo-im/releases)
+[![Paseo compatibility](https://github.com/ClarePhang/paseo-im/actions/workflows/paseo-compat.yml/badge.svg)](https://github.com/ClarePhang/paseo-im/actions/workflows/paseo-compat.yml)
 ![Channels](https://img.shields.io/badge/IM%20channels-12-blue)
 ![Paseo](https://img.shields.io/badge/Paseo-%3E%3D0.16.0-green)
 
@@ -86,6 +87,20 @@ flowchart LR
 
 **实机验证** 图例：✅ 本机 = 本机实机验收通过；✅ 社区 = 社区贡献者实机验证；🧪 单测 = 适配器与无凭证测试齐备，实机联调待凭据。单一事实源：[docs/status.md](./docs/status.md) §1；验收流水：[docs/acceptance-log.md](./docs/acceptance-log.md)。
 
+## Paseo 兼容性
+
+插件运行时加载宿主自带的 `@getpaseo/client`（不打包固定副本），daemon 握手随宿主升级而匹配，不锁死单一版本。每周 CI（[paseo-compat.yml](./.github/workflows/paseo-compat.yml)）在隔离的 Paseo home 里对最新版本与清单下界做真实安装，并检查 `im.list`（12 渠道）、`im.choices`（宿主 client 握手）、reload、disable、enable。
+
+| Paseo | 插件 | 验证方式 |
+| --- | --- | --- |
+| 0.23.x（latest） | 当前 `main` | 每周 CI 冒烟：仓库源码安装 + registry pin（`clarephang/im`） |
+| 0.16.0（清单下界） | 当前 `main` | 每周 CI 冒烟：仓库源码安装 |
+| 0.22.x | v0.1.8+ | owner socket 连接 daemon（[gotchas §10](./docs/gotchas.md)） |
+| 0.19.x–0.21.x | v0.1.6+ | Paseo 0.19 插件加载与 closed 聊天恢复（[gotchas §1](./docs/gotchas.md)、§5.10） |
+| 0.16.x–0.18.x | v0.1.5+ | 运行时加载宿主 client；`requirements.paseo: ">=0.16.0"`（0.16.2 全新安装已验证，issue #1） |
+
+下界与最新版之间的中间版本未逐一在 CI 覆盖；若某个 Paseo 版本导致插件异常，请附 Paseo 版本与 `paseo plugin logs paseo-im` 提 issue。
+
 ## 消息去向
 
 每个连接选择默认去向，并可按会话覆盖：
@@ -150,6 +165,7 @@ npm run check:package
 npm run check:runtime
 npm run check:docs  # 文档一致性守卫（版本/引用/导航）
 npm run check:all   # 以上门禁一次跑完（提交/PR 必跑）
+node scripts/smoke-paseo-compat.mjs   # 隔离 Paseo home：安装 + im.list/im.choices + reload/disable/enable
 paseo plugin install /absolute/path/to/paseo-im   # 或本地开发 reload
 ```
 

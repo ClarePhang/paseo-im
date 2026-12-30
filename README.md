@@ -5,6 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![CI](https://github.com/ClarePhang/paseo-im/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ClarePhang/paseo-im/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/ClarePhang/paseo-im)](https://github.com/ClarePhang/paseo-im/releases)
+[![Paseo compatibility](https://github.com/ClarePhang/paseo-im/actions/workflows/paseo-compat.yml/badge.svg)](https://github.com/ClarePhang/paseo-im/actions/workflows/paseo-compat.yml)
 ![Channels](https://img.shields.io/badge/IM%20channels-12-blue)
 ![Paseo](https://img.shields.io/badge/Paseo-%3E%3D0.16.0-green)
 
@@ -86,6 +87,20 @@ Each connection runs a channel adapter in the plugin's daemon process: it holds 
 
 **Verified** legend: ✅ live = live-verified on this host; ✅ community = live-verified by a community contributor; 🧪 unit-tested = adapter and credential-free tests complete, live verification pending credentials. Single source of truth: [docs/status.md](./docs/status.md) §1; dated records: [docs/acceptance-log.md](./docs/acceptance-log.md).
 
+## Paseo compatibility
+
+The plugin loads the running Paseo host's own `@getpaseo/client` at runtime (never a bundled copy), so the daemon handshake follows host upgrades instead of pinning a fixed version. A weekly CI job ([paseo-compat.yml](./.github/workflows/paseo-compat.yml)) installs the plugin in an isolated Paseo home against the latest release and the manifest minimum, then checks `im.list` (12 channels), `im.choices` (host client handshake), reload, disable, and enable.
+
+| Paseo | Plugin | Verified by |
+| --- | --- | --- |
+| 0.23.x (latest) | current `main` | weekly CI smoke: repo checkout + registry pin (`clarephang/im`) |
+| 0.16.0 (manifest minimum) | current `main` | weekly CI smoke: repo checkout |
+| 0.22.x | v0.1.8+ | owner-socket daemon connection ([gotchas §10](./docs/gotchas.md)) |
+| 0.19.x–0.21.x | v0.1.6+ | Paseo 0.19 plugin loading and closed-chat reload ([gotchas §1](./docs/gotchas.md), §5.10) |
+| 0.16.x–0.18.x | v0.1.5+ | runtime host client loading; `requirements.paseo: ">=0.16.0"` (clean install verified on 0.16.2, issue #1) |
+
+Versions between the minimum and latest are not individually exercised by CI. If a Paseo release breaks the plugin, open an issue with the Paseo version and `paseo plugin logs paseo-im`.
+
 ## Routing (message destination)
 
 Each connection picks a default destination, overridable per conversation:
@@ -150,6 +165,7 @@ npm run check:package
 npm run check:runtime
 npm run check:docs  # documentation consistency guard (version/cross-refs/nav)
 npm run check:all   # run all gates above (required before PR)
+node scripts/smoke-paseo-compat.mjs   # isolated Paseo home: install + im.list/im.choices + reload/disable/enable
 paseo plugin install /absolute/path/to/paseo-im   # or reload during local development
 ```
 
