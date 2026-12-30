@@ -126,6 +126,18 @@ flowchart LR
 
 在 **Paseo 设置 → 插件 → IM** 的「机器人设置 / 语言」tab 中编辑，或在 IM 侧栏主屏点击 **插件设置** 进入。IM 侧栏主屏专注渠道与连接管理；语言是设备级偏好（自动跟随 / English / 简体中文），对插件渲染内容立即生效；宿主渲染的标题仍跟随 Paseo 应用语言。
 
+## 已知限制
+
+- **渠道实机验证不均衡** — 仅 QQ、Telegram、微信在维护者本机实机验证；飞书、Discord 为社区实机验证；其余 7 个渠道适配器与无凭证测试齐备，实机联调待凭据。见 [接入渠道](#接入渠道) 与 [docs/status.md](./docs/status.md) §1。
+- **非官方协议** — 微信使用未公开的 iLink 机器人 API（仅私聊），WhatsApp 使用非官方 Baileys 多设备协议；两者都可能随时失效并存在账号风险，使用即代表知晓并自行承担。
+- **平台限制** — iMessage 仅支持 macOS daemon 宿主（完全磁盘访问 + Messages 自动化）；企业微信自建应用需要公网可达的回调基址；Matrix 暂不支持 E2EE；语音消息保存为文件，不做转写。
+- **附件保留是预留设置** — 自动清理尚未实现。
+- **必须配置消息去向** — 去向类型为 **未设置（不响应）** 时消息会被忽略。群聊默认策略较保守：仅 @/回复触发、仅名单用户、接入需审批。QQ / 钉钉 / 企业微信自建应用 / iMessage 不支持群管理员查询（按名单用户处理）。
+- **宿主前置条件** — 桥接层解析运行中 Paseo 安装自带的 `@getpaseo/client`（来自 daemon 入口或 PATH 上的 `paseo`）。不暴露 client 包的 Paseo 宿主无法桥接。需要 Paseo 0.16.0+。
+- **无云端中转** — 插件运行在你自己的 Paseo daemon 内，只与你配置的渠道平台 API 通信；凭据保存在 `$PASEO_HOME/plugin-data/paseo-im/secrets/`（0600）。
+
+按错误文案查排障：[docs/troubleshooting.md](./docs/troubleshooting.md) · [English](./docs/en/troubleshooting.md)。
+
 ## 文档
 
 | 文档 | 内容 |
@@ -135,6 +147,8 @@ flowchart LR
 | [docs/en/README.md](./docs/en/README.md) | 英文文档地图与语言分工（深度文档中文母版） |
 | [docs/quickstart.md](./docs/quickstart.md) | 中文 Telegram 5 分钟快速上手：建机器人、接入、去向、排障 |
 | [docs/en/quickstart.md](./docs/en/quickstart.md) | English Telegram quickstart |
+| [docs/troubleshooting.md](./docs/troubleshooting.md) | 通用排障：安装、凭据、路由、群聊、错误文案、提 issue 证据 |
+| [docs/en/troubleshooting.md](./docs/en/troubleshooting.md) | English troubleshooting guide |
 | [docs/publisher-guide.md](./docs/publisher-guide.md) | 插件发布与安装图文指南（中文） |
 | [docs/en/publisher-guide.md](./docs/en/publisher-guide.md) | 插件发布与安装图文指南（English） |
 | [docs/status.md](./docs/status.md) | 当前状态手册：通道状态、缺陷修复索引（commit 对照）、无人工验收命令集、待办 |

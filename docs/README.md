@@ -10,6 +10,8 @@
 | [en/README.md](./en/README.md) | English readers | 活文档 | 英文文档地图、语言分工、各文档英文摘要与链接 |
 | [quickstart.md](./quickstart.md) | 用户 | 活文档 | Telegram 5 分钟快速上手：建机器人、接入、去向、排障 |
 | [en/quickstart.md](./en/quickstart.md) | English readers | 活文档 | English Telegram 5-minute quickstart |
+| [troubleshooting.md](./troubleshooting.md) | 用户 / 维护者 | 活文档 | 通用排障：安装、凭据、路由、群聊、错误文案、提 issue 证据 |
+| [en/troubleshooting.md](./en/troubleshooting.md) | English readers | 活文档 | English troubleshooting guide |
 | [publisher-guide.md](./publisher-guide.md) | 发布者 / 维护者 | 活文档 | 插件发布与安装图文指南：`paseo plugin add`、app.paseo.sh 授权、设置页与发布清单 |
 | [en/publisher-guide.md](./en/publisher-guide.md) | English readers | 活文档 | English illustrated plugin publishing & installation guide |
 | [OVERVIEW.md](../OVERVIEW.md) / [OVERVIEW.zh-CN.md](../OVERVIEW.zh-CN.md) | registry 审查者 / 用户 | 活文档 | 插件市场双语展示页：工作原理、设置、数据与网络、能力与限制 |

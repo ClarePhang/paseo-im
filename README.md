@@ -126,6 +126,18 @@ Image input limits (original size cap / per-image model cap / total cap / count)
 
 Edit them in **Settings → Plugins → IM** (tabs **Bot settings** / **Language**), or open the same settings with the **Plugin settings** button on the IM sidebar screen. The sidebar screen is focused on channels and connections; Language is a per-device preference (Auto / English / 简体中文) that applies immediately to plugin-rendered content; host-rendered title labels still follow the Paseo app language.
 
+## Known limitations
+
+- **Channel verification is uneven** — QQ, Telegram, and WeChat are live-verified on the maintainer's host; Feishu and Discord are community live-verified; the remaining 7 channels have adapters and credential-free tests, with live verification pending credentials. See [Channels](#channels) and [docs/status.md](./docs/status.md) §1.
+- **Unofficial protocols** — WeChat uses the undocumented iLink bot API (private chats only) and WhatsApp uses the unofficial Baileys multi-device protocol. Both can break without notice and carry account risk; use implies acceptance.
+- **Platform constraints** — iMessage runs only on a macOS daemon host (Full Disk Access + Messages automation); the WeCom self-built app needs a publicly reachable callback base URL; Matrix does not support E2EE; voice messages are stored as files, not transcribed.
+- **Attachment retention is a reserved setting** — automatic attachment cleanup is not implemented yet.
+- **A message destination is required** — a connection with destination type **Not set (do not respond)** ignores messages. Group defaults are conservative: mentions/replies only, listed users only, and group admission requires approval. Group-admin lookup is not supported on QQ, DingTalk, WeCom self-built app, or iMessage (falls back to listed users).
+- **Host prerequisite** — the bridge resolves the running Paseo installation's own `@getpaseo/client` (from the daemon entry or `paseo` on PATH). A Paseo host that does not expose its client package cannot be bridged. Requires Paseo 0.16.0+.
+- **No cloud relay** — the plugin runs inside your Paseo daemon and talks only to the channel platform APIs you configure; credentials stay in `$PASEO_HOME/plugin-data/paseo-im/secrets/` (0600).
+
+Troubleshooting by exact error string: [docs/en/troubleshooting.md](./docs/en/troubleshooting.md) · [中文](./docs/troubleshooting.md).
+
 ## Docs
 
 | Doc | Content |
@@ -135,6 +147,8 @@ Edit them in **Settings → Plugins → IM** (tabs **Bot settings** / **Language
 | [docs/en/README.md](./docs/en/README.md) | English documentation map and language policy (deep docs are Chinese-canonical) |
 | [docs/en/quickstart.md](./docs/en/quickstart.md) | Telegram 5-minute quickstart: bot creation, connect, destination, troubleshooting |
 | [docs/quickstart.md](./docs/quickstart.md) | 中文 Telegram 5 分钟快速上手 |
+| [docs/en/troubleshooting.md](./docs/en/troubleshooting.md) | General troubleshooting: install, credentials, routing, groups, error strings, issue evidence |
+| [docs/troubleshooting.md](./docs/troubleshooting.md) | 通用排障：安装、凭据、路由、群聊、错误文案、提 issue 证据 |
 | [docs/en/publisher-guide.md](./docs/en/publisher-guide.md) | Illustrated plugin publishing, installation, authorization, and verification guide |
 | [docs/publisher-guide.md](./docs/publisher-guide.md) | 插件发布与安装图文指南（中文） |
 | [docs/status.md](./docs/status.md) | Current status handbook: channel states, defect fix index (commit map), no-human acceptance commands, backlog |

@@ -77,3 +77,4 @@ token 被拒时，连接行显示 **需要关注** 并给出原因；重新从 B
 - 12 个渠道的凭据与实机验证状态：[README.zh-CN.md](../README.zh-CN.md) · [docs/status.md](./status.md) §1。
 - 路由、访问策略与安全模型：[README.zh-CN.md](../README.zh-CN.md)。
 - 插件安装、授权与发布细节：[publisher-guide.md](./publisher-guide.md)。
+- 按错误文案查通用排障：[troubleshooting.md](./troubleshooting.md)。
