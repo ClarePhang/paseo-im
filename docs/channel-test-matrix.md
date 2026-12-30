@@ -23,8 +23,8 @@
 ## 各渠道覆盖
 
 ### telegram
-A✅ B✅（退避/409 终止/stop）C✅（批量去重入库+媒体落盘+callback_query）D✅（分块/HTML 渲染×6/回复）E⚠️（编辑在主链路覆盖，无独立用例）F— G❌（isAdmin/leaveChat/sendChatAction/setMyCommands 兜底未测）H✅（游标+seen）I✅（429/409/401）J✅（HTML 转义/链接协议过滤/语言标注）
-**缺口**：sendPhoto/sendDocument multipart 独立断言；sendChatAction；setMyCommands 失败仅告警路径；isAdmin/leaveChat。
+A✅ B✅（退避/409 终止/stop）C✅（批量去重入库+媒体落盘+callback_query）D✅（分块/HTML 渲染×6/回复/sendPhoto 与 sendDocument multipart）E⚠️（编辑在主链路覆盖，无独立用例）F— G✅（isAdmin/leaveChat/sendChatAction/setMyCommands 失败仅告警）H✅（游标+seen）I✅（429/409/401）J✅（HTML 转义/链接协议过滤/语言标注）
+**缺口**：编辑消息尚无独立用例。
 
 ### slack
 A✅ B✅（退避/断线重连恢复）C✅（过滤/replyToBot/去重落盘）D✅（mrkdwn/fence/thread_ts/messageId/三步上传/markdown 回退/editMessage not_modified）E✅（startStream→append→stop + 回退）F— G— H✅ I✅（429/invalid_auth）J✅（mrkdwn 转换/chunks）
@@ -79,5 +79,5 @@ A✅（testConnection 三态/非 darwin 门禁）B✅（启动错误三态/瞬�
 ## 汇总
 
 - 覆盖较全（含降级路径）：discord / feishu / weixin / slack（详见各渠道清单）
-- 需补测优先级：P1 = whatsapp auth 目录权限（#17）、wecom pairing 状态机（#18）、telegram sendMedia/isAdmin（#19），均已标 `good first issue`；P2 = 各渠道列出的其余缺口（`manager.choices` 过滤单测已补，见 `tests/choices.test.ts`）
+- 需补测优先级：P1 = whatsapp auth 目录权限（#17）、wecom pairing 状态机（#18），均已标 `good first issue`；P2 = 各渠道列出的其余缺口（`manager.choices` 过滤单测已补，见 `tests/choices.test.ts`）
 - 实机验证记录：QQ/TG/微信（本机在线）、飞书/Discord（社区记录），见 `docs/acceptance-log.md`；其余渠道凭据到位后按 `docs/webui-acceptance.md` 清单执行

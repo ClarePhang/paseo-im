@@ -753,6 +753,61 @@ test("收发主链路：批量更新去重入库、媒体落盘、发送与编�
   assert.equal(photo.name, "pic.png");
 });
 
+test("sendDocument：保留文件、目标和 HTML 说明", async (t) => {
+  const recorder = makeRecorder();
+  const env = await makeCtx();
+  const adapter = await startConnected(t, recorder, env);
+  const path = join(env.mediaDir, "notes.txt");
+  await writeFile(path, "fixture");
+  recorder.queue("sendDocument", () => ({ message_id: 61 }));
+  const sent = await adapter.sendMedia!({
+    chatId: "4242", kind: "file", path, name: "notes.txt", mime: "text/plain", caption: "**说明**",
+  });
+  assert.equal(sent.messageId, "61");
+  const payload = recorder.calls.find((entry) => entry.method === "sendDocument")?.payload;
+  assert.ok(payload instanceof FormData);
+  assert.equal(payload.get("chat_id"), "4242");
+  assert.equal(payload.get("caption"), "<b>说明</b>");
+  assert.equal(payload.get("parse_mode"), "HTML");
+  const file = payload.get("document");
+  assert.ok(file instanceof File);
+  assert.equal(file.name, "notes.txt");
+  assert.equal(await file.text(), "fixture");
+});
+
+test("isAdmin：仅管理员和创建者通过，查询失败时拒绝", async (t) => {
+  const recorder = makeRecorder();
+  const adapter = await startConnected(t, recorder, await makeCtx());
+  for (const status of ["administrator", "creator", "member", "left"]) {
+    recorder.queue("getChatMember", () => ({ status }));
+    assert.equal(await adapter.isAdmin!("4242", "42"), ["administrator", "creator"].includes(status));
+  }
+  assert.deepEqual(callsOf(recorder, "getChatMember")[0], { chat_id: "4242", user_id: 42 });
+  recorder.queue("getChatMember", () => { throw new Error("unavailable"); });
+  assert.equal(await adapter.isAdmin!("4242", "42"), false);
+});
+
+test("leaveChat：传递目标并向调用方报告失败", async (t) => {
+  const recorder = makeRecorder();
+  const adapter = await startConnected(t, recorder, await makeCtx());
+  recorder.queue("leaveChat", () => true);
+  await adapter.leaveChat!("4242");
+  assert.deepEqual(callsOf(recorder, "leaveChat"), [{ chat_id: "4242" }]);
+  recorder.queue("leaveChat", () => { throw new Error("denied"); });
+  await assert.rejects(adapter.leaveChat!("4242"), /denied/);
+});
+
+test("setMyCommands：菜单注册失败只告警，仍可发送", async (t) => {
+  const recorder = makeRecorder();
+  const env = await makeCtx();
+  recorder.queue("setMyCommands", () => { throw new Error("menu failed"); });
+  const adapter = await startConnected(t, recorder, env);
+  assert.ok(env.logs.some((line) => line.startsWith("warn:") && line.includes("menu failed")));
+  assert.equal(env.errors.length, 0);
+  recorder.queue("sendMessage", () => ({ message_id: 62 }));
+  assert.equal((await adapter.sendText({ chatId: "4242", text: "hello" })).messageId, "62");
+});
+
 test("sendText：超长文本按 maxChunkChars 分块，段落优先", async (t) => {
   const recorder = makeRecorder();
   const env = await makeCtx();
