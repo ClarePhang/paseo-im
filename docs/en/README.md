@@ -14,6 +14,8 @@ This page is the English entry point to the docs. Deep engineering docs under `d
 | --- | --- | --- |
 | [docs/publisher-guide.md](../publisher-guide.md) | living | 插件发布 / 安装 / app.paseo.sh 授权 / 发布检查清单（中文图文） |
 | [publisher-guide.md](../en/publisher-guide.md) | living | Illustrated plugin publishing, installation, and authorization guide (English) |
+| [quickstart.md](../en/quickstart.md) | living | Telegram 5-minute quickstart: bot creation, connect, destination, troubleshooting (English) |
+| [quickstart.md](../quickstart.md) | living | 中文 Telegram 5 分钟快速上手 |
 | [OVERVIEW.zh-CN.md](../../OVERVIEW.zh-CN.md) | living | Chinese marketplace overview (registry listing) |
 | [docs/README.md](../README.md) | living | Chinese documentation map, audience/status table, single-source-of-truth rules |
 | [status.md](../status.md) | living | Current channel states, defect fix index (with commits), no-human acceptance commands, backlog |

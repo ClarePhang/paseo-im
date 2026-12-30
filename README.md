@@ -17,25 +17,28 @@
 - **Routing and safety** — existing chat or per-conversation workspace agent, access allowlists, group admission, optimistic revision locking, replay protection, and timeout re-delivery.
 - **Bilingual settings** — separate **Bot settings** and **Language** tabs; the language preference (Auto / English / 简体中文) is stored per device.
 
-## Quick start
+![Telegram setup walkthrough: IM sidebar → Telegram → Connect form](./docs/assets/quickstart-telegram-en.gif)
+
+*Recorded from the plugin's real settings UI in an empty isolated Paseo home.*
+
+## 5-minute quickstart (Telegram)
 
 Requires Paseo **0.16.0 or newer** (manifest `requirements.paseo: ">=0.16.0"`; the plugin loads the host's own `@getpaseo/client` at runtime instead of bundling a fixed copy).
 
-```sh
-paseo plugin add clarephang/im
-```
+1. **Install** — published as TypeScript source; `npm ci --omit=dev --ignore-scripts` runs and builds at install:
 
-1. Install the plugin (published as TypeScript source; `npm ci --omit=dev --ignore-scripts` runs and builds at install).
-2. Open **IM** in the Paseo sidebar and choose a channel.
-3. Enter that platform's bot credentials or complete QR pairing, then choose a message destination (an existing Paseo chat or a workspace).
+   ```sh
+   paseo plugin add clarephang/im
+   ```
 
-For a local directory checkout, run `npm ci --omit=dev --ignore-scripts` inside it first (a directory source is built in place and does not run the manifest `build`), then:
+2. **Create a bot** — in Telegram open [@BotFather](https://t.me/BotFather), send `/newbot`, and copy the token.
+3. **Connect** — Paseo sidebar **IM** → **Telegram** → paste the token into **Bot Token** → **Connect**.
+4. **Pick a destination** — on the connection page open **Message destination**, choose **Workspace (new chat per conversation)** with a workspace, provider, and model (or **Existing Paseo chat**), then click **Save settings**.
+5. **Say hi** — send any message to the bot in Telegram; direct messages reply immediately, groups reply when mentioned or replied to.
 
-```sh
-paseo plugin add /absolute/path/to/paseo-im
-```
+Full walkthrough, field reference, and troubleshooting: [Telegram quickstart](./docs/en/quickstart.md) · [中文](./docs/quickstart.md). Local directory checkout: run `npm ci --omit=dev --ignore-scripts` inside it first (a directory source is built in place and does not run the manifest `build`), then `paseo plugin add /absolute/path/to/paseo-im`.
 
-An **IM** entry appears in the sidebar after install (the sidebar row and Command Center use the same inline SVG logo), and the plugin list/settings show `assets/icon.png`. Full walkthrough — local install, `app.paseo.sh` plugin authorization, settings tabs, and the registry pre-publish checklist: [Paseo plugin publishing & installation](./docs/en/publisher-guide.md) · [中文图文指南](./docs/publisher-guide.md). Marketplace overview: [OVERVIEW.md](./OVERVIEW.md) · [OVERVIEW.zh-CN.md](./OVERVIEW.zh-CN.md).
+An **IM** entry appears in the sidebar after install (the sidebar row and Command Center use the same inline SVG logo), and the plugin list/settings show `assets/icon.png`. Full install/authorization/publishing guide: [Paseo plugin publishing & installation](./docs/en/publisher-guide.md) · [中文图文指南](./docs/publisher-guide.md). Marketplace overview: [OVERVIEW.md](./OVERVIEW.md) · [OVERVIEW.zh-CN.md](./OVERVIEW.zh-CN.md).
 
 ## Screenshots
 
@@ -66,22 +69,22 @@ Each connection runs a channel adapter in the plugin's daemon process: it holds 
 
 ## Channels
 
-| Channel | Credentials | Progress display | Notes |
-| --- | --- | --- | --- |
-| Telegram | Bot Token from @BotFather | edit-in-place + typing | DM direct reply; group @/reply trigger; native topic threads |
-| Slack | Bot Token (xoxb) + App Token (xapp), Socket Mode required | native streaming | needs `connections:write` scopes |
-| Discord | Developer Portal Bot Token | edit-in-place + typing | enable Message Content Intent; first @ in a guild auto-creates a thread |
-| Feishu (Lark) | App ID + App Secret (feishu/lark domain) | cardkit streaming card (falls back to plain send) | needs `im:message` read + `im:resource` upload |
-| DingTalk | Client ID + Client Secret | AI Card streaming | bot capability must be enabled; expired sessionWebhook falls back to bot API |
-| QQ | AppID + AppSecret | typing | markdown rejection falls back to plain text; passive reply window limits |
-| WeCom (bot) | Bot ID + Secret, or QR pairing | official streaming replyStream | — |
-| WeCom (self-built app) | corpId / agentId / secret / token / AESKey | encrypted reply + proactive send | **needs a publicly reachable callback base URL** |
-| WhatsApp | QR pairing (Baileys multi-device) | edit + composing + read receipt | unofficial protocol, ban risk; self-chat default can be relaxed in policy |
-| WeChat | QR login + pairing code (iLink bot API) | typing (sendtyping) | private chat only; unofficial protocol, stability risk |
-| iMessage | none (macOS permissions) | direct final reply | macOS daemon only: Full Disk Access + Messages automation; unsupported on Linux |
-| Matrix | homeserver + accessToken, or password | m.replace edit + typing | E2EE not yet supported |
+| Channel | Credentials | Progress display | Verified | Notes |
+| --- | --- | --- | --- | --- |
+| Telegram | Bot Token from @BotFather | edit-in-place + typing | ✅ live | DM direct reply; group @/reply trigger; native topic threads |
+| Slack | Bot Token (xoxb) + App Token (xapp), Socket Mode required | native streaming | 🧪 unit-tested | needs `connections:write` scopes |
+| Discord | Developer Portal Bot Token | edit-in-place + typing | ✅ community | enable Message Content Intent; first @ in a guild auto-creates a thread |
+| Feishu (Lark) | App ID + App Secret (feishu/lark domain) | cardkit streaming card (falls back to plain send) | ✅ community | needs `im:message` read + `im:resource` upload |
+| DingTalk | Client ID + Client Secret | AI Card streaming | 🧪 unit-tested | bot capability must be enabled; expired sessionWebhook falls back to bot API |
+| QQ | AppID + AppSecret | typing | ✅ live | markdown rejection falls back to plain text; passive reply window limits |
+| WeCom (bot) | Bot ID + Secret, or QR pairing | official streaming replyStream | 🧪 unit-tested | — |
+| WeCom (self-built app) | corpId / agentId / secret / token / AESKey | encrypted reply + proactive send | 🧪 unit-tested | **needs a publicly reachable callback base URL** |
+| WhatsApp | QR pairing (Baileys multi-device) | edit + composing + read receipt | 🧪 unit-tested | unofficial protocol, ban risk; self-chat default can be relaxed in policy |
+| WeChat | QR login + pairing code (iLink bot API) | typing (sendtyping) | ✅ live | private chat only; unofficial protocol, stability risk |
+| iMessage | none (macOS permissions) | direct final reply | 🧪 unit-tested | macOS daemon only: Full Disk Access + Messages automation; unsupported on Linux |
+| Matrix | homeserver + accessToken, or password | m.replace edit + typing | 🧪 unit-tested | E2EE not yet supported |
 
-Live verification status is tracked in [docs/status.md](./docs/status.md) (single source of truth): QQ / Telegram / WeChat are live on this host, Feishu / Discord are community live-verified, and the remaining adapters have unit tests pending credentials. Dated records are in [docs/acceptance-log.md](./docs/acceptance-log.md).
+**Verified** legend: ✅ live = live-verified on this host; ✅ community = live-verified by a community contributor; 🧪 unit-tested = adapter and credential-free tests complete, live verification pending credentials. Single source of truth: [docs/status.md](./docs/status.md) §1; dated records: [docs/acceptance-log.md](./docs/acceptance-log.md).
 
 ## Routing (message destination)
 
@@ -115,6 +118,8 @@ Edit them in **Settings → Plugins → IM** (tabs **Bot settings** / **Language
 | [OVERVIEW.md](./OVERVIEW.md) / [OVERVIEW.zh-CN.md](./OVERVIEW.zh-CN.md) | Marketplace overview (English / Chinese) |
 | [docs/README.md](./docs/README.md) | Documentation map: audience, living vs historical, single-source rules |
 | [docs/en/README.md](./docs/en/README.md) | English documentation map and language policy (deep docs are Chinese-canonical) |
+| [docs/en/quickstart.md](./docs/en/quickstart.md) | Telegram 5-minute quickstart: bot creation, connect, destination, troubleshooting |
+| [docs/quickstart.md](./docs/quickstart.md) | 中文 Telegram 5 分钟快速上手 |
 | [docs/en/publisher-guide.md](./docs/en/publisher-guide.md) | Illustrated plugin publishing, installation, authorization, and verification guide |
 | [docs/publisher-guide.md](./docs/publisher-guide.md) | 插件发布与安装图文指南（中文） |
 | [docs/status.md](./docs/status.md) | Current status handbook: channel states, defect fix index (commit map), no-human acceptance commands, backlog |

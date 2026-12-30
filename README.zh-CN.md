@@ -17,23 +17,26 @@
 - **路由与安全** — 已有聊天或按会话独立工作区 agent、访问名单、群准入、乐观 revision 锁、防重放和超时补发。
 - **双语设置页** — 独立的 **机器人设置** 与 **语言** tab；语言偏好（自动 / English / 简体中文）按设备保存。
 
-## 快速开始
+![Telegram 接入演示：IM 侧栏 → Telegram → 连接表单](./docs/assets/quickstart-telegram-zh.gif)
+
+*在空的隔离 Paseo home 中用插件真实设置界面录制。*
+
+## Telegram 5 分钟快速上手
 
 需要 Paseo **0.16.0 或更新**（清单 `requirements.paseo: ">=0.16.0"`；运行时加载宿主自带的 `@getpaseo/client`，不打包固定副本，宿主升级不会被窄版本范围拒装）。
 
-```sh
-paseo plugin add clarephang/im
-```
+1. **安装** — 发布为 TS 源码，安装时自动执行 `npm ci --omit=dev --ignore-scripts` 并构建：
 
-1. 安装插件（发布为 TS 源码，安装时自动执行 `npm ci --omit=dev --ignore-scripts` 并构建）。
-2. 在 Paseo 侧栏打开 **IM**，选择渠道。
-3. 填写该平台的机器人凭据或完成扫码配对，然后选择消息去向（已有 Paseo 聊天或工作区）。
+   ```sh
+   paseo plugin add clarephang/im
+   ```
 
-从本地目录安装：先在该目录执行 `npm ci --omit=dev --ignore-scripts`（目录源原地构建，不会自动执行清单里的 build），再：
+2. **创建机器人** — 在 Telegram 打开 [@BotFather](https://t.me/BotFather)，发送 `/newbot`，复制返回的 token。
+3. **接入** — Paseo 侧栏 **IM** → **Telegram** → 把 token 粘贴到 **Bot Token** → **连接**。
+4. **选择去向** — 在连接详情页打开 **消息去向**，**去向类型** 选 **工作区（每会话新建聊天）** 并选好工作区、提供方、模型（或选 **已有 Paseo 聊天**），点击 **保存设置**。
+5. **发消息** — 在 Telegram 里给机器人发任意消息；私聊直接回复，群聊被 @ 或回复时回复。
 
-```sh
-paseo plugin add /absolute/path/to/paseo-im
-```
+完整步骤、字段说明与排障：[Telegram 快速上手](./docs/quickstart.md) · [English](./docs/en/quickstart.md)。从本地目录安装：先在该目录执行 `npm ci --omit=dev --ignore-scripts`（目录源原地构建，不会自动执行清单里的 build），再 `paseo plugin add /absolute/path/to/paseo-im`。
 
 安装后侧栏出现 **IM** 入口（侧栏行与 Command Center 使用同款内联 SVG logo），插件列表/设置页显示 `assets/icon.png`。完整图文流程（本地安装、app.paseo.sh 授权、设置页与 registry 发布检查）见 [Paseo 插件发布与安装（图文）](./docs/publisher-guide.md) · [English](./docs/en/publisher-guide.md)。插件市场展示页见 [OVERVIEW.zh-CN.md](./OVERVIEW.zh-CN.md) · [OVERVIEW.md](./OVERVIEW.md)。
 
@@ -66,22 +69,22 @@ flowchart LR
 
 ## 接入渠道
 
-| 渠道 | 凭据 | 进度展示 | 备注 |
-| --- | --- | --- | --- |
-| Telegram | @BotFather Bot Token | 编辑同一条消息 + typing | 私聊直答、群聊 @/回复触发；topic 支持原生线程 |
-| Slack | Bot Token (xoxb) + App Token (xapp)，需 Socket Mode | 原生流式消息 | 需 `connections:write` 等 scope |
-| Discord | Developer Portal Bot Token | 编辑消息 + typing | 需开启 Message Content Intent；群首条 @ 自动建线程 |
-| 飞书 | App ID + App Secret（feishu/lark 域） | cardkit 流式卡（无权限时降级直发） | 需 `im:message` 读取与 `im:resource` 上传权限 |
-| 钉钉 | Client ID + Client Secret | AI Card 流式 | 需开通机器人能力；sessionWebhook 过期自动回退机器人接口 |
-| QQ | AppID + AppSecret | typing | markdown 被拒自动回退纯文本；受被动回复窗口限制 |
-| 企业微信（智能机器人） | Bot ID + Secret 或扫码配对 | 官方流式回复 replyStream | — |
-| 企业微信自建应用 | corpId / agentId / secret / token / AESKey | 加密应答 + 主动发送 | **需要公网可达的回调基址** |
-| WhatsApp | 扫码配对（Baileys 多设备协议） | 编辑消息 + composing + 已读 | 非官方协议，存在封号风险；默认自聊模式可在策略中放宽 |
-| 微信 | 扫码登录 + 配对码（iLink 机器人 API） | typing（sendtyping） | 仅私聊；未公开接口，稳定性风险 |
-| iMessage | 无凭据（macOS 权限） | 直接最终回复 | 仅 macOS daemon：完全磁盘访问 + Messages 自动化；Linux 显示不支持 |
-| Matrix | homeserver + accessToken 或密码 | m.replace 编辑 + typing | E2EE 暂不支持 |
+| 渠道 | 凭据 | 进度展示 | 实机验证 | 备注 |
+| --- | --- | --- | --- | --- |
+| Telegram | @BotFather Bot Token | 编辑同一条消息 + typing | ✅ 本机 | 私聊直答、群聊 @/回复触发；topic 支持原生线程 |
+| Slack | Bot Token (xoxb) + App Token (xapp)，需 Socket Mode | 原生流式消息 | 🧪 单测 | 需 `connections:write` 等 scope |
+| Discord | Developer Portal Bot Token | 编辑消息 + typing | ✅ 社区 | 需开启 Message Content Intent；群首条 @ 自动建线程 |
+| 飞书 | App ID + App Secret（feishu/lark 域） | cardkit 流式卡（无权限时降级直发） | ✅ 社区 | 需 `im:message` 读取与 `im:resource` 上传权限 |
+| 钉钉 | Client ID + Client Secret | AI Card 流式 | 🧪 单测 | 需开通机器人能力；sessionWebhook 过期自动回退机器人接口 |
+| QQ | AppID + AppSecret | typing | ✅ 本机 | markdown 被拒自动回退纯文本；受被动回复窗口限制 |
+| 企业微信（智能机器人） | Bot ID + Secret 或扫码配对 | 官方流式回复 replyStream | 🧪 单测 | — |
+| 企业微信自建应用 | corpId / agentId / secret / token / AESKey | 加密应答 + 主动发送 | 🧪 单测 | **需要公网可达的回调基址** |
+| WhatsApp | 扫码配对（Baileys 多设备协议） | 编辑消息 + composing + 已读 | 🧪 单测 | 非官方协议，存在封号风险；默认自聊模式可在策略中放宽 |
+| 微信 | 扫码登录 + 配对码（iLink 机器人 API） | typing（sendtyping） | ✅ 本机 | 仅私聊；未公开接口，稳定性风险 |
+| iMessage | 无凭据（macOS 权限） | 直接最终回复 | 🧪 单测 | 仅 macOS daemon：完全磁盘访问 + Messages 自动化；Linux 显示不支持 |
+| Matrix | homeserver + accessToken 或密码 | m.replace 编辑 + typing | 🧪 单测 | E2EE 暂不支持 |
 
-实机验证状态以 [docs/status.md](./docs/status.md) 为单一事实源：QQ / Telegram / 微信在本机实机在线，飞书 / Discord 已社区实机验证，其余渠道适配器与单测齐备、待凭据联调。验收流水见 [docs/acceptance-log.md](./docs/acceptance-log.md)。
+**实机验证** 图例：✅ 本机 = 本机实机验收通过；✅ 社区 = 社区贡献者实机验证；🧪 单测 = 适配器与无凭证测试齐备，实机联调待凭据。单一事实源：[docs/status.md](./docs/status.md) §1；验收流水：[docs/acceptance-log.md](./docs/acceptance-log.md)。
 
 ## 消息去向
 
@@ -115,6 +118,8 @@ flowchart LR
 | [OVERVIEW.zh-CN.md](./OVERVIEW.zh-CN.md) / [OVERVIEW.md](./OVERVIEW.md) | 插件市场展示页（中文 / English） |
 | [docs/README.md](./docs/README.md) | 文档导航：受众、活文档/历史、单一事实源约定 |
 | [docs/en/README.md](./docs/en/README.md) | 英文文档地图与语言分工（深度文档中文母版） |
+| [docs/quickstart.md](./docs/quickstart.md) | 中文 Telegram 5 分钟快速上手：建机器人、接入、去向、排障 |
+| [docs/en/quickstart.md](./docs/en/quickstart.md) | English Telegram quickstart |
 | [docs/publisher-guide.md](./docs/publisher-guide.md) | 插件发布与安装图文指南（中文） |
 | [docs/en/publisher-guide.md](./docs/en/publisher-guide.md) | 插件发布与安装图文指南（English） |
 | [docs/status.md](./docs/status.md) | 当前状态手册：通道状态、缺陷修复索引（commit 对照）、无人工验收命令集、待办 |
