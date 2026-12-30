@@ -168,6 +168,8 @@ flowchart LR
 - [AGENTS.md](./AGENTS.md)：agent 协作者操作约定（门禁铁律 / 边界 / 知识回路 / 协作边界 / 披露）
 - [SECURITY.md](./SECURITY.md)：漏洞私下报告渠道
 - [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)：行为准则
+- [good first issue](https://github.com/ClarePhang/paseo-im/labels/good%20first%20issue)：小而上手快的任务（补测试缺口、写渠道 setup 页、报实机验收记录）
+- [Discussions](https://github.com/ClarePhang/paseo-im/discussions)：Show your setup、渠道请求、排障问答
 - agent 参与的 PR 需按模板披露参与程度与模型（Harness Model 格式）
 
 ## 开发

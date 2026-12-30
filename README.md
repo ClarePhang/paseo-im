@@ -168,6 +168,8 @@ Human and agent contributors are equally welcome:
 - [AGENTS.md](./AGENTS.md): agent collaborator operating rules (gate iron rules / boundaries / knowledge loop / collaboration boundaries / disclosure)
 - [SECURITY.md](./SECURITY.md): private vulnerability reporting
 - [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md): code of conduct
+- [good first issues](https://github.com/ClarePhang/paseo-im/labels/good%20first%20issue): small self-contained tasks (test gaps, channel setup pages, live acceptance records)
+- [Discussions](https://github.com/ClarePhang/paseo-im/discussions): show your setup, channel requests, troubleshooting Q&A
 - PRs with agent involvement must disclose participation level and model per the PR template (Harness Model format)
 
 ## Development

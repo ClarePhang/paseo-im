@@ -79,5 +79,5 @@ A✅（testConnection 三态/非 darwin 门禁）B✅（启动错误三态/瞬�
 ## 汇总
 
 - 覆盖较全（含降级路径）：discord / feishu / weixin / slack（详见各渠道清单）
-- 需补测优先级：P1 = whatsapp auth 目录权限、wecom pairing 状态机、telegram sendMedia/isAdmin；P2 = 各渠道列出的其余缺口（`manager.choices` 过滤单测已补，见 `tests/choices.test.ts`）
+- 需补测优先级：P1 = whatsapp auth 目录权限（#17）、wecom pairing 状态机（#18）、telegram sendMedia/isAdmin（#19），均已标 `good first issue`；P2 = 各渠道列出的其余缺口（`manager.choices` 过滤单测已补，见 `tests/choices.test.ts`）
 - 实机验证记录：QQ/TG/微信（本机在线）、飞书/Discord（社区记录），见 `docs/acceptance-log.md`；其余渠道凭据到位后按 `docs/webui-acceptance.md` 清单执行

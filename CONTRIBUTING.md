@@ -33,6 +33,16 @@ Suggestion: for runtime-behavior changes run `npm test` twice (parallel full run
 - [ ] Status and indexes are synced (`docs/status.md` / `docs/gotchas.md`)
 - [ ] **Agent participation disclosure** (required, see PR template): none / assisted / autonomous+reviewed, plus model (`provider/model`)
 
+## Good first contributions
+
+Three small, self-contained ways to start (no IM credentials needed):
+
+1. **Fill a channel test gap** — pick a `good first issue` or a P1 gap from [docs/channel-test-matrix.md](./docs/channel-test-matrix.md); add tests under `tests/channels/<channel>.test.ts` using fake transports (no network).
+2. **Write a channel setup page** — add a step-by-step setup guide for one channel (credentials, permissions, common errors) mirroring [docs/en/quickstart.md](./docs/en/quickstart.md) / [docs/quickstart.md](./docs/quickstart.md), and link it from the README channels table.
+3. **Report a live acceptance record** — run a channel with real credentials and append the result (what passed, what failed, evidence) to [docs/acceptance-log.md](./docs/acceptance-log.md); this is how channels move from 🧪 unit-tested to ✅ community verified.
+
+Questions and show-and-tell: [GitHub Discussions](https://github.com/ClarePhang/paseo-im/discussions). Starter issues: [good first issue](https://github.com/ClarePhang/paseo-im/labels/good%20first%20issue).
+
 ## Live acceptance (new channel)
 
 Without credentials: exhaust the credential-free items in `docs/channel-test-matrix.md` and add tests. With credentials: follow the matrix "K 实机联调" checklist and append results to `docs/acceptance-log.md` (checklist in `docs/webui-acceptance.md`). For failures, use the `docs/gotchas.md` §6 debugging workflow.
@@ -70,6 +80,7 @@ Participation means agreeing to [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md).
 - 门禁：`npm run check:all`（typecheck + test + check:package + check:runtime + check:release + check:docs）必须全绿。
 - 发布：版本号（`package.json` + `npm-shrinkwrap.json`）与 `CHANGELOG.md` 顶部条目保持一致（`npm run check:release` 校验）；打 annotated tag `vX.Y.Z` 后创建 GitHub Release，再更新 `getpaseo/plugins` 的 `plugins/clarephang/im.json` pin（完整流程见 Release process）。
 - 实机 bug 三件套：代码 + 回归测试 + `docs/gotchas.md` 对应节；同步 `docs/status.md` 修复索引。
+- 上手指南：`good first issue`（补测试缺口 / 写渠道 setup 页 / 报实机验收记录）；提问与展示见 GitHub Discussions。
 - 验收记录追加到 `docs/acceptance-log.md`，检查清单在 `docs/webui-acceptance.md`。
 - 对外文档（README/CONTRIBUTING/SECURITY/OVERVIEW/模板）英文为默认；`docs/` 深度文档中文母版，英文地图见 `docs/en/README.md`；append-only 记录允许英文条目。
 - 维护约定与单一事实源见 `docs/README.md`；提交/PR 需填 agent 参与披露。

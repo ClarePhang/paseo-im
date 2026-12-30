@@ -30,3 +30,9 @@ body:
       label: Checked the matrix / 已查矩阵
       options:
         - label: Checked the channel's current coverage in `docs/channel-test-matrix.md` / 已确认 docs/channel-test-matrix.md 中该渠道现状
+  - type: checkboxes
+    id: live-test
+    attributes:
+      label: Live verification / 实机验证
+      options:
+        - label: I can provide test credentials or a test environment for live verification / 我可以提供测试凭据或测试环境做实机联调
