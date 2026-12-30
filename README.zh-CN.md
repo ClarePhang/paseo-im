@@ -143,6 +143,7 @@ flowchart LR
 | 文档 | 内容 |
 | --- | --- |
 | [OVERVIEW.zh-CN.md](./OVERVIEW.zh-CN.md) / [OVERVIEW.md](./OVERVIEW.md) | 插件市场展示页（中文 / English） |
+| [CHANGELOG.md](./CHANGELOG.md) | 版本历史：每个 tag 的重点、修复与验证记录 |
 | [docs/README.md](./docs/README.md) | 文档导航：受众、活文档/历史、单一事实源约定 |
 | [docs/en/README.md](./docs/en/README.md) | 英文文档地图与语言分工（深度文档中文母版） |
 | [docs/quickstart.md](./docs/quickstart.md) | 中文 Telegram 5 分钟快速上手：建机器人、接入、去向、排障 |
@@ -177,6 +178,7 @@ npm run typecheck   # server + client 两套 tsconfig
 npm test            # node --test（Node 22.18+ 原生跑 TS）+ 脱敏/文档链接守卫
 npm run check:package
 npm run check:runtime
+npm run check:release # package.json / shrinkwrap / CHANGELOG 版本对齐（支持 --tag）
 npm run check:docs  # 文档一致性守卫（版本/引用/导航）
 npm run check:all   # 以上门禁一次跑完（提交/PR 必跑）
 node scripts/smoke-paseo-compat.mjs   # 隔离 Paseo home：安装 + im.list/im.choices + reload/disable/enable

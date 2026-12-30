@@ -19,4 +19,5 @@ jobs:
       - run: npm run test:serial
       - run: npm run check:package
       - run: npm run check:runtime
+      - run: npm run check:release
       - run: npm run check:docs

@@ -143,6 +143,7 @@ Troubleshooting by exact error string: [docs/en/troubleshooting.md](./docs/en/tr
 | Doc | Content |
 | --- | --- |
 | [OVERVIEW.md](./OVERVIEW.md) / [OVERVIEW.zh-CN.md](./OVERVIEW.zh-CN.md) | Marketplace overview (English / Chinese) |
+| [CHANGELOG.md](./CHANGELOG.md) | Release history: highlights, fixes, and verification per tag |
 | [docs/README.md](./docs/README.md) | Documentation map: audience, living vs historical, single-source rules |
 | [docs/en/README.md](./docs/en/README.md) | English documentation map and language policy (deep docs are Chinese-canonical) |
 | [docs/en/quickstart.md](./docs/en/quickstart.md) | Telegram 5-minute quickstart: bot creation, connect, destination, troubleshooting |
@@ -177,6 +178,7 @@ npm run typecheck   # dual tsconfig (server + client)
 npm test            # node --test (runs TS natively, Node 22.18+) + redaction/docs-link guards
 npm run check:package
 npm run check:runtime
+npm run check:release # package.json / shrinkwrap / CHANGELOG version alignment (and --tag)
 npm run check:docs  # documentation consistency guard (version/cross-refs/nav)
 npm run check:all   # run all gates above (required before PR)
 node scripts/smoke-paseo-compat.mjs   # isolated Paseo home: install + im.list/im.choices + reload/disable/enable

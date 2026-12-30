@@ -4,7 +4,7 @@
 
 ## Gates / 门禁
 
-- [ ] `npm run check:all` green / 全绿（typecheck + test + check:package + check:runtime + check:docs）
+- [ ] `npm run check:all` green / 全绿（typecheck + test + check:package + check:runtime + check:release + check:docs）
 - [ ] `node scripts/check-redaction.mjs` passes / 通过（also runs in `npm test`；此处单独复核）
 
 ## Scope / 范围

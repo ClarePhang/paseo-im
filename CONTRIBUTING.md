@@ -11,10 +11,10 @@ Thanks for helping build paseo-im — a [Paseo](https://paseo.sh) plugin that br
 ## Gates (required for every PR)
 
 ```sh
-npm run check:all   # typecheck + test (incl. redaction/docs-link guards) + check:package + check:runtime + check:docs
+npm run check:all   # typecheck + test (incl. redaction/docs-link guards) + check:package + check:runtime + check:release + check:docs
 ```
 
-You can also run them individually: `npm run typecheck`, `npm test`, `npm run check:package`, `npm run check:runtime`, `npm run check:docs`.
+You can also run them individually: `npm run typecheck`, `npm test`, `npm run check:package`, `npm run check:runtime`, `npm run check:release`, `npm run check:docs`.
 
 Suggestion: for runtime-behavior changes run `npm test` twice (parallel full runs can hit a load-related WhatsApp pairing timing flake; see gotchas §7 "附带坑"; the state-store tmp-cleanup race has been fixed).
 
@@ -50,13 +50,25 @@ Without credentials: exhaust the credential-free items in `docs/channel-test-mat
 - Use generic paths in public commands/docs (`$HOME`, `$PASEO_HOME`, `git rev-parse --show-toplevel`); never write contributor-local paths; use placeholders in docs/logs.
 - Before release: `npm run check:all` green + `check-redaction` clean; the npm/registry `files` whitelist excludes `docs/` and `tests/` (historical plan archived at `docs/archive/plan.md`, not shipped).
 
+## Release process
+
+Releases are annotated git tags plus a GitHub Release; installs from the registry (`paseo plugin add clarephang/im`) follow the pin in `getpaseo/plugins`, not npm.
+
+1. Start from a green `main`: `npm run check:all` and `node scripts/check-redaction.mjs` clean.
+2. Bump the version in `package.json` and `npm-shrinkwrap.json` (root `version` and `packages[""].version`), and add the new `## [x.y.z] - YYYY-MM-DD` entry at the top of `CHANGELOG.md` (below `## [Unreleased]`). `npm run check:release` fails when the three disagree.
+3. Commit `chore(release): vX.Y.Z`, create an annotated tag `vX.Y.Z` on that commit, and push the commit and tag (tags require an explicit push). The tag-triggered `Release tag check` workflow runs `node scripts/check-release.mjs --tag "$GITHUB_REF_NAME"` and re-runs the gates.
+4. Create the GitHub Release from the tag; notes mirror the CHANGELOG entry and include the agent participation disclosure.
+5. Update the marketplace registry pin: submit a PR to `getpaseo/plugins` updating `plugins/clarephang/im.json` (`artifact.commit` = tag commit SHA, `artifact.tag` = `vX.Y.Z`, `reviewedAt`/`review` from the review) or use the registry's Git update flow. `paseo plugin add clarephang/im` installs that pin, and the weekly `Paseo compatibility` workflow's `registry` job smoke-tests it against the latest Paseo.
+6. Never move or rewrite a published tag; ship a new patch version instead.
+
 ## Code of Conduct
 
 Participation means agreeing to [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md).
 
 ## 中文摘要
 
-- 门禁：`npm run check:all`（typecheck + test + check:package + check:runtime + check:docs）必须全绿。
+- 门禁：`npm run check:all`（typecheck + test + check:package + check:runtime + check:release + check:docs）必须全绿。
+- 发布：版本号（`package.json` + `npm-shrinkwrap.json`）与 `CHANGELOG.md` 顶部条目保持一致（`npm run check:release` 校验）；打 annotated tag `vX.Y.Z` 后创建 GitHub Release，再更新 `getpaseo/plugins` 的 `plugins/clarephang/im.json` pin（完整流程见 Release process）。
 - 实机 bug 三件套：代码 + 回归测试 + `docs/gotchas.md` 对应节；同步 `docs/status.md` 修复索引。
 - 验收记录追加到 `docs/acceptance-log.md`，检查清单在 `docs/webui-acceptance.md`。
 - 对外文档（README/CONTRIBUTING/SECURITY/OVERVIEW/模板）英文为默认；`docs/` 深度文档中文母版，英文地图见 `docs/en/README.md`；append-only 记录允许英文条目。

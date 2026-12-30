@@ -74,8 +74,8 @@ The **Plugin settings** button opens two host tabs: **Bot settings** and **Langu
 
 ## 6. Registry pre-publish checklist
 
-1. `paseo-plugin.json` has `id`, `name`, `description`, `icon`, `requirements.paseo`, `build`, and `media`; `OVERVIEW.md` and `OVERVIEW.zh-CN.md` exist and quote the same `requirements.paseo` string; `package.json` `version` is bumped and `files` includes `OVERVIEW.*.md` plus the screenshot directory; `npm pack --dry-run` lists both overviews and screenshots.
-2. `npm run check:all` is green (typecheck, full tests, `check:package`, `check:runtime`, `check:docs`, redaction/link guards).
+1. `paseo-plugin.json` has `id`, `name`, `description`, `icon`, `requirements.paseo`, `build`, and `media`; `OVERVIEW.md` and `OVERVIEW.zh-CN.md` exist and quote the same `requirements.paseo` string; `package.json` `version` is bumped and aligned with `npm-shrinkwrap.json` and the top `CHANGELOG.md` entry (`npm run check:release`); `files` includes `OVERVIEW.*.md` plus the screenshot directory; `npm pack --dry-run` lists both overviews and screenshots.
+2. `npm run check:all` is green (typecheck, full tests, `check:package`, `check:runtime`, `check:release`, `check:docs`, redaction/link guards).
 3. On a clean copy, `paseo plugin add <source>` succeeds and `paseo plugin ls` reports `running / enabled`; `paseo plugin logs` shows `Plugin ready`.
 4. Re-run the WebUI acceptance on `app.paseo.sh` or local WebUI: `node docs/webui-acceptance/accept.mjs` (read-only by default; set `WEBUI_ALLOW_WRITE=1` to create a test connection).
 5. Screenshots must be sanitized: no real server IDs, local paths, private hostnames, or credentials. Capture to a temporary directory, review, then copy into `assets/screenshots/`; images inside `OVERVIEW*.md` must use absolute HTTPS URLs (the registry does not resolve relative paths).

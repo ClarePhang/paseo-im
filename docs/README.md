@@ -30,6 +30,7 @@
 
 - **语言分工**：对外入口（`README.md`、`CONTRIBUTING.md`、`SECURITY.md`、`OVERVIEW.md`、issue/PR 模板）英文优先；`OVERVIEW.zh-CN.md` 为中文市场展示页；`docs/` 深度文档中文母版，英文地图见 [en/README.md](./en/README.md)；append-only 记录（`acceptance-log.md` / `gotchas.md`）允许英文条目。
 - **版本要求**：只维护 `paseo-plugin.json` 的 `requirements.paseo`；README / README.zh-CN / OVERVIEW 必须引用同一字符串（`npm run check:docs` 校验）。
+- **发布版本**：`package.json` 的 `version`、`npm-shrinkwrap.json`（根与 `packages[""]`）、`CHANGELOG.md` 顶部 `## [x.y.z]` 条目与 git tag `vX.Y.Z` 必须一致（`npm run check:release` 校验；tag 工作流带 `--tag`）。
 - **通道状态**：只维护 [status.md](./status.md) §1；README / README.zh-CN 只放摘要并链接，不复述细节。
 - **实机验收记录**：只追加到 [acceptance-log.md](./acceptance-log.md)；[gotchas.md](./gotchas.md) 只写根因/修复/验证，不重复流水账。
 - **用例数**：文档不写死测试数量（易漂移）；以 `npm test` 为准，矩阵只描述覆盖与缺口。

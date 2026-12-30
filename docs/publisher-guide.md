@@ -74,8 +74,8 @@ IM 主屏右上角「插件设置」进入两个宿主 tab：**机器人设置 /
 
 ## 6. 发布到 registry 前的检查清单
 
-1. `paseo-plugin.json` 的 `id`、`name`、`description`、`icon`、`requirements.paseo`、`build`、`media` 完整；`OVERVIEW.md` 与 `OVERVIEW.zh-CN.md` 存在且引用同一 `requirements.paseo` 字符串；`package.json` 的 `version` 已递增，`files` 包含 `OVERVIEW.*.md` 与截图目录；`npm pack --dry-run` 能看到双语 overview 和截图。
-2. `npm run check:all` 全绿（typecheck、全量测试、`check:package`、`check:runtime`、`check:docs`、脱敏/链接守卫）。
+1. `paseo-plugin.json` 的 `id`、`name`、`description`、`icon`、`requirements.paseo`、`build`、`media` 完整；`OVERVIEW.md` 与 `OVERVIEW.zh-CN.md` 存在且引用同一 `requirements.paseo` 字符串；`package.json` 的 `version` 已递增并与 `npm-shrinkwrap.json`、`CHANGELOG.md` 顶部条目对齐（`npm run check:release`）；`files` 包含 `OVERVIEW.*.md` 与截图目录；`npm pack --dry-run` 能看到双语 overview 和截图。
+2. `npm run check:all` 全绿（typecheck、全量测试、`check:package`、`check:runtime`、`check:release`、`check:docs`、脱敏/链接守卫）。
 3. 在干净副本上验证 `paseo plugin add <source>` → `paseo plugin ls` 为 `running / enabled`，且 `paseo plugin logs` 出现 `Plugin ready`。
 4. 用 `app.paseo.sh` 或本地 WebUI 复跑：`node docs/webui-acceptance/accept.mjs`（默认只读；需要创建测试连接时设置 `WEBUI_ALLOW_WRITE=1`）。
 5. 图文素材使用占位符或脱敏截图：不得出现真实 server ID、本机路径、私有主机名或凭据；截图输出到临时目录后人工核对再拷贝到 `assets/screenshots/`；`OVERVIEW*.md` 内图片使用绝对 HTTPS URL（registry 不解析相对路径）。

@@ -34,6 +34,7 @@ Repository-level docs: [README.md](../../README.md), [OVERVIEW.md](../../OVERVIE
 ## Single source of truth
 
 - **Version requirement**: `paseo-plugin.json` → `requirements.paseo`; root READMEs and OVERVIEW must reference the same string (`npm run check:docs` enforces this).
+- **Release version**: `package.json` `version`, `npm-shrinkwrap.json` (root and `packages[""]`), the top `## [x.y.z]` entry of `CHANGELOG.md`, and the git tag `vX.Y.Z` must agree (`npm run check:release`; the tag workflow passes `--tag`).
 - **Channel status**: [status.md](../status.md) §1; root READMEs only summarize and link.
 - **Live acceptance records**: append to [acceptance-log.md](../acceptance-log.md); [gotchas.md](../gotchas.md) holds root cause / fix / verification without duplicating the dated log.
 - **Test counts**: not hard-coded in docs; `npm test` is the source of truth.
